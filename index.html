@@ -413,11 +413,20 @@
     }
 
     #runner-dock.pos-top {
-      top: 10px;
-      left: 50%;
-      right: auto;
+      top: 44px;
       bottom: auto;
-      transform: translateX(-50%);
+    }
+
+    #runner-dock.over-chat {
+      z-index: 320;
+      top: auto;
+      bottom: 14px;
+    }
+
+    #runner-dock, #runner-dock canvas {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
     }
 
     #runner-canvas {
@@ -469,6 +478,15 @@
       font-size: 22px;
       font-weight: 700;
       margin: 0 0 8px 0;
+    }
+
+    .ov-sub:empty {
+      display: none;
+    }
+
+    .roster-slot span {
+      color: var(--dim);
+      font-size: 16px;
     }
 
     .ov-sub {
@@ -530,7 +548,7 @@
       color: var(--dim);
     }
 
-    /* Sprite Studio Layout */
+    /* Spriteworld Layout */
     #studio-stage {
       position: relative;
       flex: 1;
@@ -674,7 +692,7 @@
     </button>
 
     <!-- Lower-Right Solid Pixel-Block Runner Sprite (12fps Rig) -->
-    <div id="runner-dock" title="Tap: Quick-Add · Drag Up: Center · Hold: Sprite Studio">
+    <div id="runner-dock" title="Slide up: the whole globe · Slide left: chat · Tap in chat: Spriteworld">
       <canvas id="runner-canvas" width="64" height="88"></canvas>
     </div>
 
@@ -698,11 +716,11 @@
       <div id="inkling-log"></div>
     </section>
 
-    <!-- OVERLAY 2: Solid-Block Sprite Studio (Runner, Squatch, Orv — 2D & 3D) -->
-    <section id="studio-overlay" class="overlay" aria-label="Sprite Studio">
+    <!-- OVERLAY 2: Spriteworld (Runner, Squatch, Orv — 2D & 3D) -->
+    <section id="studio-overlay" class="overlay" aria-label="Spriteworld">
       <button class="ov-back" id="st-back" type="button">[ &lt; ]</button>
-      <h2 class="ov-title" id="st-title">Sprite Studio</h2>
-      <p class="ov-sub" id="st-sub">Tap Runner, Squatch, or Orv to paint in 2D or 3D solid voxel blocks.</p>
+      <h2 class="ov-title" id="st-title">Spriteworld</h2>
+      <p class="ov-sub" id="st-sub"></p>
 
       <div id="studio-stage">
         <div id="studio-roster">
@@ -979,20 +997,20 @@
             { id: "xwing",     kind: "thing",  name: "X-Wing",         q:  0, r: -2, align: "fromRight" }
           ],
           scenes: [
-            { id: "1.1", slice: 1, name: "The Droid Message",  verb: "buys", words: "Luke buys R2-D2 on Tatooine and uncovers Leia's urgent hologram.", members: ["luke", "tatooine", "droid", "leia"] },
-            { id: "1.2", slice: 1, name: "Ben's Hut",          verb: "gives", words: "Obi-Wan hands Luke his father's Lightsaber and reveals the Force.", members: ["obiwan", "tatooine", "saber", "luke"] },
-            { id: "2.1", slice: 2, name: "Burned Homestead",   verb: "grips", words: "Imperial troops destroy the farm; Luke commits to the quest.", members: ["luke", "tatooine", "obiwan", "saber"] },
-            { id: "2.2", slice: 2, name: "Mos Eisley Cantina", verb: "offers", words: "Luke and Obi-Wan hire Han Solo and the Millennium Falcon.", members: ["han", "cantina", "falcon", "luke", "obiwan"] },
-            { id: "3.1", slice: 3, name: "Tractor Beam",       verb: "loses", words: "The Death Star drags the Falcon into its docking bay.", members: ["han", "deathstar", "falcon", "luke", "obiwan"] },
-            { id: "3.2", slice: 3, name: "Control Room",       verb: "trusts", words: "Obi-Wan slips away to sever the tractor beam while R2 scans the grid.", members: ["obiwan", "deathstar", "droid", "luke", "han"] },
-            { id: "4.1", slice: 4, name: "Cell 2187",          verb: "grabs", words: "Luke and Han blast into the detention block to free Leia Organa.", members: ["leia", "deathstar", "blaster", "luke", "han"] },
-            { id: "4.2", slice: 4, name: "Trash Compactor",    verb: "calls", words: "Closing walls nearly crush the crew until the Droid halts the press.", members: ["luke", "deathstar", "droid", "leia", "han"] },
-            { id: "5.1", slice: 5, name: "The Duel",           verb: "raises", words: "Obi-Wan confronts Darth Vader and vanishes into the Force.", members: ["vader", "deathstar", "saber", "obiwan", "luke"] },
-            { id: "5.2", slice: 5, name: "Hangar Escape",      verb: "flies", words: "The crew sprints aboard the Falcon and blasts free of TIE Fighters.", members: ["han", "deathstar", "falcon", "luke", "leia"] },
-            { id: "6.1", slice: 6, name: "Yavin Briefing",     verb: "decodes", words: "Rebels decode the Death Star weakness on Yavin 4.", members: ["leia", "yavin", "droid", "luke", "xwing"] },
-            { id: "6.2", slice: 6, name: "Red Five Launch",    verb: "boards", words: "Han walks away with his reward; Luke climbs into his X-Wing.", members: ["luke", "yavin", "xwing", "han", "droid"] },
-            { id: "7.1", slice: 7, name: "Trench Run",         verb: "steers", words: "Luke switches off his computer as Vader locks onto his tail.", members: ["luke", "deathstar", "xwing", "vader", "han", "falcon"] },
-            { id: "7.2", slice: 7, name: "Medal Ceremony",     verb: "honors", words: "The Death Star erupts; Leia crowns the heroes on Yavin 4.", members: ["leia", "yavin", "droid", "luke", "han"] }
+            { id: "1.1", slice: 1, name: "The Droid Message",  verb: "buys", links: [["luke", "buys", "droid"], ["droid", "carries", "leia"]], words: "Luke buys R2-D2 on Tatooine and uncovers Leia's urgent hologram.", members: ["luke", "tatooine", "droid", "leia"] },
+            { id: "1.2", slice: 1, name: "Ben's Hut",          verb: "gives", links: [["obiwan", "gives", "saber"], ["obiwan", "teaches", "luke"]], words: "Obi-Wan hands Luke his father's Lightsaber and reveals the Force.", members: ["obiwan", "tatooine", "saber", "luke"] },
+            { id: "2.1", slice: 2, name: "Burned Homestead",   verb: "grips", links: [["luke", "grips", "saber"], ["luke", "follows", "obiwan"]], words: "Imperial troops destroy the farm; Luke commits to the quest.", members: ["luke", "tatooine", "obiwan", "saber"] },
+            { id: "2.2", slice: 2, name: "Mos Eisley Cantina", verb: "hires", links: [["obiwan", "hires", "han"], ["han", "offers", "falcon"]], words: "Luke and Obi-Wan hire Han Solo and the Millennium Falcon.", members: ["han", "cantina", "falcon", "luke", "obiwan"] },
+            { id: "3.1", slice: 3, name: "Tractor Beam",       verb: "loses", links: [["han", "loses", "falcon"], ["deathstar", "seizes", "falcon"]], words: "The Death Star drags the Falcon into its docking bay.", members: ["han", "deathstar", "falcon", "luke", "obiwan"] },
+            { id: "3.2", slice: 3, name: "Control Room",       verb: "trusts", links: [["obiwan", "trusts", "droid"], ["obiwan", "leaves", "luke"]], words: "Obi-Wan slips away to sever the tractor beam while R2 scans the grid.", members: ["obiwan", "deathstar", "droid", "luke", "han"] },
+            { id: "4.1", slice: 4, name: "Cell 2187",          verb: "frees", links: [["luke", "frees", "leia"], ["leia", "grabs", "blaster"]], words: "Luke and Han blast into the detention block to free Leia Organa.", members: ["leia", "deathstar", "blaster", "luke", "han"] },
+            { id: "4.2", slice: 4, name: "Trash Compactor",    verb: "calls", links: [["luke", "calls", "droid"], ["leia", "leads", "han"]], words: "Closing walls nearly crush the crew until the Droid halts the press.", members: ["luke", "deathstar", "droid", "leia", "han"] },
+            { id: "5.1", slice: 5, name: "The Duel",           verb: "strikes", links: [["vader", "strikes", "obiwan"], ["vader", "raises", "saber"]], words: "Obi-Wan confronts Darth Vader and vanishes into the Force.", members: ["vader", "deathstar", "saber", "obiwan", "luke"] },
+            { id: "5.2", slice: 5, name: "Hangar Escape",      verb: "flies", links: [["han", "flies", "falcon"], ["han", "saves", "luke"]], words: "The crew sprints aboard the Falcon and blasts free of TIE Fighters.", members: ["han", "deathstar", "falcon", "luke", "leia"] },
+            { id: "6.1", slice: 6, name: "Yavin Briefing",     verb: "decodes", links: [["leia", "decodes", "droid"], ["leia", "briefs", "luke"]], words: "Rebels decode the Death Star weakness on Yavin 4.", members: ["leia", "yavin", "droid", "luke", "xwing"] },
+            { id: "6.2", slice: 6, name: "Red Five Launch",    verb: "boards", links: [["luke", "boards", "xwing"], ["han", "leaves", "luke"]], words: "Han walks away with his reward; Luke climbs into his X-Wing.", members: ["luke", "yavin", "xwing", "han", "droid"] },
+            { id: "7.1", slice: 7, name: "Trench Run",         verb: "steers", links: [["luke", "steers", "xwing"], ["vader", "hunts", "luke"], ["han", "covers", "luke"]], words: "Luke switches off his computer as Vader locks onto his tail.", members: ["luke", "deathstar", "xwing", "vader", "han", "falcon"] },
+            { id: "7.2", slice: 7, name: "Medal Ceremony",     verb: "honors", links: [["leia", "honors", "luke"], ["luke", "thanks", "droid"]], words: "The Death Star erupts; Leia crowns the heroes on Yavin 4.", members: ["leia", "yavin", "droid", "luke", "han"] }
           ]
         },
 
@@ -1015,13 +1033,13 @@
             { id: "flag",     kind: "thing",  name: "Pirate Flag",     q: -1, r: -1, align: "fromLeft" }
           ],
           scenes: [
-            { id: "1.1", slice: 1, name: "Suit-Up Sequence", verb: "dons", words: "Captain Q locks into Suit-Up Gear before going live on TikTok.", members: ["capq", "tiktok", "suitgear"] },
-            { id: "2.1", slice: 2, name: "World Spawn",      verb: "spawns", words: "The Minecraft world opens as viewers call out the first mission.", members: ["capq", "mc", "suitgear", "tiktok"] },
-            { id: "3.1", slice: 3, name: "Squad Dispatch",   verb: "briefs", words: "Cole Squires briefs Mystery Squad HQ on paranormal sightings.", members: ["cole", "hq", "suitgear", "capq"] },
-            { id: "4.1", slice: 4, name: "Pirate Council",   verb: "raises", words: "Landon raises the Pirate Flag for a playful rival alliance.", members: ["landon", "tiktok", "flag", "capq"] },
-            { id: "5.1", slice: 5, name: "Bigfoot Wrestle",  verb: "wrestles", words: "Captain Q and Cole track Bigfoot across the frontier.", members: ["capq", "hq", "bigfoot", "cole"] },
-            { id: "6.1", slice: 6, name: "Annual Wolfing",   verb: "summons", words: "The Werewolf Friend leads the howl as the Space Whale echoes.", members: ["werewolf", "wolfland", "whale", "capq"] },
-            { id: "7.1", slice: 7, name: "After-Action",     verb: "logs", words: "The crew logs the funniest chaos from Minecraft and TikTok LIVE.", members: ["capq", "mc", "bigfoot", "cole", "landon"] }
+            { id: "1.1", slice: 1, name: "Suit-Up Sequence", verb: "dons", links: [["capq", "dons", "suitgear"]], words: "Captain Q locks into Suit-Up Gear before going live on TikTok.", members: ["capq", "tiktok", "suitgear"] },
+            { id: "2.1", slice: 2, name: "World Spawn",      verb: "explores", links: [["capq", "explores", "mc"]], words: "The Minecraft world opens as viewers call out the first mission.", members: ["capq", "mc", "suitgear", "tiktok"] },
+            { id: "3.1", slice: 3, name: "Squad Dispatch",   verb: "briefs", links: [["cole", "briefs", "capq"]], words: "Cole Squires briefs Mystery Squad HQ on paranormal sightings.", members: ["cole", "hq", "suitgear", "capq"] },
+            { id: "4.1", slice: 4, name: "Pirate Council",   verb: "raises", links: [["landon", "raises", "flag"], ["landon", "joins", "capq"]], words: "Landon raises the Pirate Flag for a playful rival alliance.", members: ["landon", "tiktok", "flag", "capq"] },
+            { id: "5.1", slice: 5, name: "Bigfoot Wrestle",  verb: "wrestles", links: [["capq", "wrestles", "bigfoot"], ["cole", "tracks", "bigfoot"]], words: "Captain Q and Cole track Bigfoot across the frontier.", members: ["capq", "hq", "bigfoot", "cole"] },
+            { id: "6.1", slice: 6, name: "Annual Wolfing",   verb: "summons", links: [["werewolf", "summons", "whale"], ["werewolf", "leads", "capq"]], words: "The Werewolf Friend leads the howl as the Space Whale echoes.", members: ["werewolf", "wolfland", "whale", "capq"] },
+            { id: "7.1", slice: 7, name: "After-Action",     verb: "logs", links: [["capq", "logs", "bigfoot"], ["cole", "teases", "landon"]], words: "The crew logs the funniest chaos from Minecraft and TikTok LIVE.", members: ["capq", "mc", "bigfoot", "cole", "landon"] }
           ]
         },
 
@@ -1044,13 +1062,13 @@
             { id: "safari",    kind: "thing",  name: "Safari",        q:  1, r: -1, align: "fromLeft" }
           ],
           scenes: [
-            { id: "1.1", slice: 1, name: "Project Purple",  verb: "locks", words: "Steve Jobs and Jony Ive lock the single-slab iPhone in Cupertino.", members: ["jobs", "cupertino", "iphone", "ive"] },
-            { id: "2.1", slice: 2, name: "Multi-Touch OS",  verb: "builds", words: "Scott Forstall shrinks OS X onto the Multi-Touch display.", members: ["forstall", "cupertino", "touch", "jobs", "iphone"] },
-            { id: "3.1", slice: 3, name: "Carrier Deal",    verb: "signs", words: "Jobs secures exclusive carrier control with AT&T.", members: ["jobs", "att", "iphone", "fadell"] },
-            { id: "4.1", slice: 4, name: "Macworld Keynote",verb: "reveals", words: "Steve Jobs reveals iPhone and mobile Safari at Moscone West.", members: ["jobs", "moscone", "safari", "iphone", "touch"] },
-            { id: "5.1", slice: 5, name: "Scratched Screen",verb: "demands", words: "Keys scratch the plastic prototype; Jobs demands real glass.", members: ["ive", "corning", "glass", "jobs", "iphone"] },
-            { id: "6.1", slice: 6, name: "Optical Bonding", verb: "scales", words: "Corning Factory scales Gorilla Glass for mass production.", members: ["fadell", "corning", "glass", "ive", "iphone"] },
-            { id: "7.1", slice: 7, name: "June 29 Launch",  verb: "ships", words: "Lines wrap around the block as iPhone ships clean.", members: ["jobs", "moscone", "iphone", "att", "glass"] }
+            { id: "1.1", slice: 1, name: "Project Purple",  verb: "locks", links: [["jobs", "locks", "iphone"], ["ive", "shapes", "iphone"]], words: "Steve Jobs and Jony Ive lock the single-slab iPhone in Cupertino.", members: ["jobs", "cupertino", "iphone", "ive"] },
+            { id: "2.1", slice: 2, name: "Multi-Touch OS",  verb: "builds", links: [["forstall", "builds", "touch"], ["jobs", "pushes", "forstall"]], words: "Scott Forstall shrinks OS X onto the Multi-Touch display.", members: ["forstall", "cupertino", "touch", "jobs", "iphone"] },
+            { id: "3.1", slice: 3, name: "Carrier Deal",    verb: "signs", links: [["jobs", "signs", "att"], ["fadell", "builds", "iphone"]], words: "Jobs secures exclusive carrier control with AT&T.", members: ["jobs", "att", "iphone", "fadell"] },
+            { id: "4.1", slice: 4, name: "Macworld Keynote",verb: "reveals", links: [["jobs", "reveals", "iphone"], ["iphone", "runs", "safari"]], words: "Steve Jobs reveals iPhone and mobile Safari at Moscone West.", members: ["jobs", "moscone", "safari", "iphone", "touch"] },
+            { id: "5.1", slice: 5, name: "Scratched Screen",verb: "demands", links: [["jobs", "demands", "glass"], ["ive", "tests", "iphone"]], words: "Keys scratch the plastic prototype; Jobs demands real glass.", members: ["ive", "corning", "glass", "jobs", "iphone"] },
+            { id: "6.1", slice: 6, name: "Optical Bonding", verb: "scales", links: [["fadell", "scales", "glass"], ["glass", "covers", "iphone"]], words: "Corning Factory scales Gorilla Glass for mass production.", members: ["fadell", "corning", "glass", "ive", "iphone"] },
+            { id: "7.1", slice: 7, name: "June 29 Launch",  verb: "ships", links: [["jobs", "ships", "iphone"]], words: "Lines wrap around the block as iPhone ships clean.", members: ["jobs", "moscone", "iphone", "att", "glass"] }
           ]
         }
       };
@@ -1401,16 +1419,19 @@
       sceneTitle.className = gold ? "is-gold" : "";
       sceneTitle.textContent = `${sc.id} ${sc.name}` + (gold ? (state.showGeometry ? " [ GOLD ]" : " · GOLD") : "");
 
-      // The sentence of NOW: Person · verb · Thing · at Place. The verb is the only word that changes as time turns.
-      const lead = (kind) => sc.members.map(getMeme).find(m => m && m.kind === kind);
-      const person = lead("person"), place = lead("place"), thing = lead("thing");
+      // The sentence of NOW, from its first link: Subject · verb · Object · at Place.
       const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+      const tag = m => `<span class="c-${m.kind}">${esc(m.name)}</span>`;
+      const link = (sc.links || [])[0];
+      const subj = link ? getMeme(link[0]) : sc.members.map(getMeme).find(m => m && m.kind === "person");
+      const obj = link ? getMeme(link[2]) : null;
+      const place = sc.members.map(getMeme).find(m => m && m.kind === "place" && m !== subj && m !== obj);
       const parts = [];
-      if (person) parts.push(`<span class="c-person">${esc(person.name)}</span>`);
-      parts.push(esc(sc.verb || "meets"));
-      if (thing) parts.push(`<span class="c-thing">${esc(thing.name)}</span>`);
-      if (place) parts.push(`at <span class="c-place">${esc(place.name)}</span>`);
-      intentLine.innerHTML = (person || thing || place) ? parts.join(" ") : "";
+      if (subj) parts.push(tag(subj));
+      parts.push(esc(link ? link[1] : (sc.verb || "meets")));
+      if (obj) parts.push(tag(obj));
+      if (place) parts.push("at " + tag(place));
+      intentLine.innerHTML = subj ? parts.join(" ") : "";
 
       beatProse.textContent = sc.words;
     }
@@ -1424,26 +1445,35 @@
     /* ========================================================================
        10. THE BOARD — FLAT-FRONT HEX TILES
        One shape, everywhere: a hexagonal prism seen from the front.
-         front face — flat, read head-on ........ the PERSON
-         left face  — falls toward the front ...... the THING they carry
-         right face — rises away from the front ... the PLACE they stand in
-         top        — ................................ the VERB of NOW
-       Nouns stay where they are; only the verb changes as time turns.
-       Memes that share a hex share a tile. Only the open slice's memes are on
-       the board. A tile sits on the grid as near its home as it can; it
-       shortens a word only when no spot on the board has room. Nothing overlaps.
+         front face — flat, read head-on ........ PEOPLE
+         left face  — falls toward the front ...... THINGS
+         right face — rises away from the front ... PLACES
+       Memes that share a hex share a tile; like-memes on one face stack, one
+       under the other, and share one path to the top. A tile's faint outline
+       shows only where words are. Verbs are not on the tile: they are the
+       links between memes, scene by scene (section 12).
+       SIZE: in a scene, its memes are the largest and the rest step down by
+       how many scenes they are in. With the globe pulled up to the whole
+       glass, every meme is sized only by how many scenes it is in.
+       PLACE: a tile is laid out once (per act, or once for the whole story
+       when pulled up) at the size it will have when its scene is NOW, so as
+       time turns nothing moves: words only grow and shrink in place.
        ======================================================================== */
     const GAP = 3;
     const TILE_GAP = 8;                      // air between tiles: room for a thread with air on both sides
     const C30 = SQRT3 / 2;
     const SLANT = Math.tan(Math.PI / 6);     // the hexagon's side slant, 30°
-    const FONT_FRONT = 16, FONT_SIDE = 13, FONT_VERB = 18;
+    const FONT_VERB = 18;
     const DMIN = 14;                         // an empty side face still keeps the hexagon's shape
     // THE GRID: flat-top hexagons. Neighbours sit (±LP, ±LV/2) and (0, ±LV) apart, so every line
-    // through the dots runs vertical, horizontal, or along the hexagon's 30° slant.
+    // through the grid runs vertical, horizontal, or along the hexagon's 30° slant.
     const LP = 39, LV = 45;
-    // Home addresses (q, r) spread over the field at this pitch, before snapping to the grid.
-    const HP = 72, HV = 44;
+    const HP = 72, HV = 44;                  // home addresses (q, r) spread at this pitch, then snap to the grid
+    const SIZE = {
+      now:  { front: 18, side: 15 },         // the scene at NOW
+      rest: { front: [11, 15], side: [10, 13] },   // the others on the board, by how many scenes they are in
+      full: { front: [11, 21], side: [10, 17] }    // globe pulled up: only by how many scenes they are in
+    };
 
     function rectPoly(x0, y0, x1, y1) { return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; }
 
@@ -1517,7 +1547,10 @@
       return v;
     }
 
-    function runnerRect() { return state.pulledUp ? null : [W - 88, H - 144, W, H]; }
+    // Where the runner stands: the lower right, or (globe pulled up) high on the right.
+    function runnerRect() {
+      return state.pulledUp ? [W - 84, 40, W, 140] : [W - 88, H - 144, W, H];
+    }
 
     // Every grid point on the field, down to the bottom of the glass; the runner's corner is off the board.
     function latticePoints(met) {
@@ -1530,7 +1563,7 @@
           if (((c + j) & 1) !== 0) continue;
           const x = W / 2 + c * LP;
           if (x < 6 || x > W - 6) continue;
-          if (rr && x >= rr[0] - 6 && y >= rr[1] - 6) continue;
+          if (x >= rr[0] - 6 && x <= rr[2] && y >= rr[1] - 6 && y <= rr[3] + 6) continue;
           pts.push([x, y]);
         }
       }
@@ -1554,18 +1587,35 @@
       return best;
     }
 
-    // The open slice's cast, in order of first appearance.
-    function openSliceIds() {
+    // On the board: this act's cast, or (globe pulled up) everyone in the story. First appearance first.
+    function boardIds() {
       const s = getScene().slice;
       const ids = [];
       for (const sc of getWorld().scenes) {
-        if (sc.slice !== s) continue;
+        if (!state.pulledUp && sc.slice !== s) continue;
         for (const id of sc.members) if (!ids.includes(id) && getMeme(id)) ids.push(id);
       }
       return ids;
     }
 
-    // Memes on one hex share one tile; a second meme for an occupied face gets a tile of its own.
+    // How many scenes a meme is in, scaled 0..1 across the board.
+    function importance(ids) {
+      const scenes = getWorld().scenes;
+      const count = new Map(ids.map(id => [id, scenes.filter(sc => sc.members.includes(id)).length]));
+      const vals = [...count.values()];
+      const lo = Math.min(...vals), hi = Math.max(...vals);
+      return id => hi === lo ? 1 : ((count.get(id) || lo) - lo) / (hi - lo);
+    }
+
+    function fontFor(m, role, reserve, imp) {
+      const t = imp(m.id);
+      const lerp = ([a, b]) => Math.round(a + (b - a) * t);
+      if (state.pulledUp) return lerp(SIZE.full[role]);
+      if (reserve || getScene().members.includes(m.id)) return SIZE.now[role];
+      return lerp(SIZE.rest[role]);
+    }
+
+    // Memes on one hex share one tile; like-memes stack on their face.
     function buildTiles(ids) {
       const byHex = new Map();
       const tiles = [];
@@ -1573,144 +1623,217 @@
         const m = getMeme(id);
         const key = m.q + "," + m.r;
         let t = byHex.get(key);
-        if (!t || t[m.kind]) {
-          t = { q: m.q, r: m.r, person: null, place: null, thing: null, verbs: [] };
-          if (!byHex.has(key)) byHex.set(key, t);
+        if (!t) {
+          t = { q: m.q, r: m.r, faces: { person: [], thing: [], place: [] } };
+          byHex.set(key, t);
           tiles.push(t);
         }
-        t[m.kind] = m;
+        t.faces[m.kind].push(m);
       }
       return tiles;
     }
 
-    // The tile that carries a scene's verb: its first person's, else its first member's.
-    function leadTileOf(sc, tiles) {
-      const members = sc.members.map(getMeme).filter(Boolean);
-      const lead = members.find(m => m.kind === "person") || members[0];
-      if (!lead) return null;
-      return tiles.find(t => t.person === lead || t.place === lead || t.thing === lead) || null;
+    const ROLE = { person: "front", thing: "side", place: "side" };
+
+    // Level 0: every name whole. The sides shorten first; the people, the faces you read, shorten last.
+    function tileForms(t, level, reserve, imp, texts) {
+      const f = { person: [], thing: [], place: [] };
+      for (const kind of ["person", "thing", "place"]) {
+        for (const m of t.faces[kind]) {
+          const font = fontFor(m, ROLE[kind], reserve, imp);
+          let text;
+          if (texts) text = texts.get(m.id);
+          else {
+            const forms = nameForms(m.name);
+            const step = kind === "person" ? Math.max(0, level - 2) : level;
+            text = forms[Math.min(step, forms.length - 1)];
+          }
+          const sz = measureWord(text, font);
+          f[kind].push({ m, text, font, w: sz.w, h: sz.h });
+        }
+      }
+      return f;
     }
 
-    function formAt(m, step, font) {
-      const forms = nameForms(m.name);
-      const text = forms[Math.min(step, forms.length - 1)];
-      const sz = measureWord(text, font);
-      return { m, text, font, w: sz.w, h: sz.h };
+    // Every spelling a tile can take, gentlest first: all names whole; then, one step at a time,
+    // the widest word that can still shorten takes its next form (SPEC §4).
+    function tileLadder(t, imp) {
+      const items = [];
+      for (const kind of ["person", "thing", "place"]) {
+        for (const m of t.faces[kind]) items.push({ m, kind, forms: nameForms(m.name), step: 0, font: fontFor(m, ROLE[kind], true, imp) });
+      }
+      const texts = () => new Map(items.map(it => [it.m.id, it.forms[it.step]]));
+      const out = [texts()];
+      for (;;) {
+        let best = null, bw = -1;
+        for (const it of items) {
+          if (it.step >= it.forms.length - 1) continue;
+          const w = measureWord(it.forms[it.step], it.font).w;
+          if (w > bw) { bw = w; best = it; }
+        }
+        if (!best) break;
+        best.step++;
+        out.push(texts());
+      }
+      return out;
     }
 
-    // Level 0: every name whole. The sides shorten first; the person, the face you read, shortens last.
-    function tileForms(t, level) {
-      return {
-        person: t.person ? formAt(t.person, Math.max(0, level - 2), FONT_FRONT) : null,
-        thing: t.thing ? formAt(t.thing, level, FONT_SIDE) : null,
-        place: t.place ? formAt(t.place, level, FONT_SIDE) : null
-      };
-    }
-
-    // The prism whose front face's top edge is centred on (ax, ay).
+    // The prism whose front face's top edge is centred on (ax, ay). Stacks run down their face.
     function tileShape(f, ax, ay) {
-      const wF = f.person ? f.person.w : 20;
-      const hF = Math.max(f.person ? f.person.h : 0, f.thing ? f.thing.h : 0, f.place ? f.place.h : 0, 16);
+      const sum = list => list.reduce((a, x) => a + x.h, 0);
+      const widest = (list, d) => list.length ? Math.max(...list.map(x => x.w)) : d;
+      const wF = widest(f.person, 20);
+      const hF = Math.max(sum(f.person), sum(f.thing), sum(f.place), 16);
       const x0 = ax - wF / 2, x1 = ax + wF / 2;
-      const dL = f.thing ? f.thing.w : DMIN, dR = f.place ? f.place.w : DMIN;
+      const dL = widest(f.thing, DMIN), dR = widest(f.place, DMIN);
       const FL = [x0, ay], FR = [x1, ay];
       const L = [x0 - dL, ay - dL * SLANT], R = [x1 + dR, ay - dR * SLANT];
       const C = [(L[0] + R[0]) / 2, (L[1] + R[1]) / 2];
       const BL = [2 * C[0] - FR[0], 2 * C[1] - FR[1]];
       const BR = [2 * C[0] - FL[0], 2 * C[1] - FL[1]];
       const down = (p, h) => [p[0], p[1] + h];
-      const quads = {};
-      if (f.person) quads.person = rectPoly(x0, ay, x1, ay + f.person.h);
-      if (f.thing) quads.thing = [L, FL, down(FL, f.thing.h), down(L, f.thing.h)];
-      if (f.place) quads.place = [FR, R, down(R, f.place.h), down(FR, f.place.h)];
+      const quads = new Map(), pos = new Map();
+      let y = ay;
+      for (const p of f.person) {
+        const xl = ax - p.w / 2;
+        quads.set(p.m.id, rectPoly(xl, y, xl + p.w, y + p.h));
+        pos.set(p.m.id, { left: xl, top: y });
+        y += p.h;
+      }
+      let off = 0;
+      for (const p of f.thing) {                  // hugs the front edge, falling toward it
+        const sx = FL[0] - p.w, sy = FL[1] - p.w * SLANT + off;
+        quads.set(p.m.id, [[sx, sy], [FL[0], FL[1] + off], [FL[0], FL[1] + off + p.h], [sx, sy + p.h]]);
+        pos.set(p.m.id, { left: sx, top: sy });
+        off += p.h;
+      }
+      off = 0;
+      for (const p of f.place) {                  // rises away from the front edge
+        const sx = FR[0], sy = FR[1] + off;
+        quads.set(p.m.id, [[sx, sy], [sx + p.w, sy - p.w * SLANT], [sx + p.w, sy - p.w * SLANT + p.h], [sx, sy + p.h]]);
+        pos.set(p.m.id, { left: sx, top: sy });
+        off += p.h;
+      }
       const hull = convexHull([L, BL, BR, R, down(R, hF), down(FR, hF), down(FL, hF), down(L, hF)]);
-      return { FL, FR, L, R, BL, BR, C, hF, quads, hull };
+      return { FL, FR, L, R, BL, BR, C, hF, quads, pos, hull };
     }
 
-    function hullFits(hull, met, placed, obstacles) {
+    // Where a tile's own verb sits: on its top, above every word's top edge.
+    function verbSpot(sh, f, lw, lh) {
+      const tops = [];
+      for (const p of f.person) tops.push(sh.quads.get(p.m.id)[0][1]);
+      for (const kind of ["thing", "place"]) for (const p of f[kind]) { const q = sh.quads.get(p.m.id); tops.push((q[0][1] + q[1][1]) / 2); }
+      const bottom = Math.min(sh.C[1] + lh / 2, Math.min(...tops) - 5);
+      return [sh.C[0] - lw / 2, bottom - lh, sh.C[0] + lw / 2, bottom];
+    }
+
+    // The verbs that link two memes of the same tile, in the scenes on the board.
+    function tileVerbs(t, ids) {
+      const mine = new Set([...t.faces.person, ...t.faces.thing, ...t.faces.place].map(m => m.id));
+      const out = [];
+      for (const sc of getWorld().scenes) {
+        if (!sc.members.some(id => ids.includes(id))) continue;
+        for (const [a, verb, b] of (sc.links || [])) if (mine.has(a) && mine.has(b)) out.push(verb);
+      }
+      return out;
+    }
+
+    function hullFits(hull, met, placed, obstacles, tileGap = TILE_GAP) {
       for (const [x, y] of hull) {
         if (x < 6 || x > W - 6 || y < met.fieldTop - 6 || y > met.fieldBot) return false;
       }
       for (const o of obstacles) if (!polysApart(hull, o, GAP)) return false;
-      for (const p of placed) if (!polysApart(hull, p, TILE_GAP)) return false;
+      for (const p of placed) if (!polysApart(hull, p, tileGap)) return false;
       return true;
     }
 
-    let board = { key: "", tiles: [], byId: new Map() };
+    let board = { key: "", nowKey: "", tiles: [], byId: new Map() };
 
     function boardKey() {
       const sc = getScene();
-      const ids = openSliceIds();
+      const ids = boardIds();
       const dragId = state.drag && state.drag.type === "meme" && state.drag.moved ? state.drag.id : "";
-      return [state.worldId, sc.slice, H, state.pulledUp ? 1 : 0, fontsTick, dragId,
+      return [state.worldId, state.pulledUp ? "all" : sc.slice, H, state.pulledUp ? 1 : 0, fontsTick, dragId,
         ids.map(id => { const m = getMeme(id); return `${id}:${m.q},${m.r}`; }).join(";")].join("|");
     }
 
     function layoutBoard() {
       const key = boardKey();
-      if (key === board.key) return board;
-
-      const met = getMetrics();
-      const tiles = buildTiles(openSliceIds());
-      const slice = getScene().slice;
-      for (const sc of getWorld().scenes) {
-        if (sc.slice !== slice) continue;
-        const t = leadTileOf(sc, tiles);
-        if (t) t.verbs.push(sc.verb || "meets");
-      }
-
-      const pts = latticePoints(met);
-      const rr = runnerRect();
-      const obstacles = rr ? [rectPoly(rr[0], rr[1], rr[2], rr[3])] : [];
-      const placed = [];
-      const byId = new Map();
-      const LEVELS = 6;
-      const vH = measureWord("x", FONT_VERB, "verb-word").h;
-
-      for (const t of tiles) {
-        const home = hexToScreen(t.q, t.r);
-        const hx = Math.max(30, Math.min(W - 30, home.x));
-        const hy = Math.max(met.fieldTop + 40, Math.min(met.fieldBot - 24, home.y));
-        const order = pts.slice().sort((a, b) => Math.hypot(a[0] - hx, a[1] - hy) - Math.hypot(b[0] - hx, b[1] - hy));
-        const vW = t.verbs.length ? Math.max(...t.verbs.map(v => measureWord(v, FONT_VERB, "verb-word").w)) : 0;
-
-        let found = null;
-        search:
-        for (let level = 0; level < LEVELS; level++) {
-          const f = tileForms(t, level);
-          // Every spot on the board, nearest home first: a word shortens only when the board is truly full.
-          for (const [ax, ay] of order) {
-            const sh = tileShape(f, ax, ay);
-            let hull = sh.hull;
-            if (vW) {
-              sh.verbBox = rectPoly(sh.C[0] - vW / 2, sh.C[1] - vH / 2, sh.C[0] + vW / 2, sh.C[1] + vH / 2);
-              hull = convexHull(hull.concat(sh.verbBox));
-            }
-            if (hullFits(hull, met, placed, obstacles)) {
-              found = { forms: f, shape: sh, hull, level, anchor: [ax, ay] };
-              break search;
+      if (key !== board.key) {
+        const met = getMetrics();
+        const ids = boardIds();
+        const imp = importance(ids);
+        const tiles = buildTiles(ids);
+        const pts = latticePoints(met);
+        const rr = runnerRect();
+        const obstacles = [rectPoly(rr[0], rr[1], rr[2], rr[3])];
+        const placed = [];
+        for (const t of tiles) {
+          const home = hexToScreen(t.q, t.r);
+          const hx = Math.max(30, Math.min(W - 30, home.x));
+          const hy = Math.max(met.fieldTop + 40, Math.min(met.fieldBot - 24, home.y));
+          const order = pts.slice().sort((a, b) => Math.hypot(a[0] - hx, a[1] - hy) - Math.hypot(b[0] - hx, b[1] - hy));
+          let found = null;
+          const ladder = tileLadder(t, imp);
+          const tv = tileVerbs(t, ids);
+          const vw = tv.length ? Math.max(...tv.map(v => measureWord(v, FONT_VERB, "verb-word").w)) : 0;
+          const vh = measureWord("x", FONT_VERB, "verb-word").h;
+          search:
+          for (let level = 0; level < ladder.length; level++) {
+            const f = tileForms(t, level, true, imp, ladder[level]);
+            // Every spot on the board, nearest home first: a word shortens only when the board is truly full.
+            for (const [ax, ay] of order) {
+              const sh = tileShape(f, ax, ay);
+              let hull = sh.hull;
+              if (vw) { const r = verbSpot(sh, f, vw, vh); hull = convexHull(hull.concat(rectPoly(r[0], r[1], r[2], r[3]))); }
+              if (hullFits(hull, met, placed, obstacles)) {
+                found = { anchor: [ax, ay], level, hull, texts: new Map([...f.person, ...f.thing, ...f.place].map(x => [x.m.id, x.text])) };
+                break search;
+              }
             }
           }
+          // Last resort, before a word could vanish: the tightest spelling, closer to its neighbours, no verb reservation.
+          if (!found) {
+            const level = ladder.length - 1;
+            const f = tileForms(t, level, true, imp, ladder[level]);
+            for (const [ax, ay] of order) {
+              const sh = tileShape(f, ax, ay);
+              if (hullFits(sh.hull, met, placed, obstacles, GAP)) {
+                found = { anchor: [ax, ay], level, hull: sh.hull, texts: new Map([...f.person, ...f.thing, ...f.place].map(x => [x.m.id, x.text])) };
+                break;
+              }
+            }
+          }
+          t.placed = found;
+          if (found) placed.push(found.hull);
         }
-        if (!found) {
-          t.placed = null;
-          for (const k of ["person", "place", "thing"]) if (t[k]) byId.set(t[k].id, { hidden: true });
-          continue;
-        }
-        placed.push(found.hull);
-        t.placed = found;
-        for (const k of ["person", "place", "thing"]) {
-          if (!t[k]) continue;
-          const fm = found.forms[k];
-          byId.set(t[k].id, { id: t[k].id, kind: k, tile: t, quad: found.shape.quads[k], text: fm.text, font: fm.font, w: fm.w, h: fm.h });
-        }
+        board = { key, nowKey: "", tiles, byId: new Map(), imp };
       }
 
-      board = { key, tiles, byId };
+      // The tiles as they are drawn now: same places, same spellings, sizes for this scene.
+      const nowKey = key + "#" + state.activeIdx;
+      if (board.nowKey !== nowKey) {
+        const byId = new Map();
+        for (const t of board.tiles) {
+          const all = [...t.faces.person, ...t.faces.thing, ...t.faces.place];
+          if (!t.placed) { t.cur = null; for (const m of all) byId.set(m.id, { id: m.id, hidden: true }); continue; }
+          const f = tileForms(t, 0, false, board.imp, t.placed.texts);
+          const sh = tileShape(f, t.placed.anchor[0], t.placed.anchor[1]);
+          t.cur = { forms: f, shape: sh, hull: t.placed.hull };
+          for (const kind of ["person", "thing", "place"]) {
+            f[kind].forEach((x, i) => byId.set(x.m.id, {
+              id: x.m.id, kind, tile: t, stack: i, quad: sh.quads.get(x.m.id), pos: sh.pos.get(x.m.id),
+              text: x.text, font: x.font, w: x.w, h: x.h
+            }));
+          }
+        }
+        board.byId = byId;
+        board.nowKey = nowKey;
+      }
       return board;
     }
 
-    // Under a finger: a tile (join it) or open ground (the nearest home address).
+    // Under a finger: a tile (join it, or stack on its face) or open ground (the nearest home address).
     function hexUnder(x, y) {
       for (const t of board.tiles) if (t.placed && pointInConvex([x, y], t.placed.hull)) return [t.q, t.r];
       return screenToHex(x, y);
@@ -1730,8 +1853,6 @@
       }, 28);
     }
 
-    let verbEl = null;
-
     function initWordElements() {
       wordLayer.innerHTML = "";
       memeEls.clear();
@@ -1744,9 +1865,6 @@
         memeEls.set(m.id, el);
         attachMemePointer(el, m);
       }
-      verbEl = document.createElement("div");
-      verbEl.className = "verb-word";
-      wordLayer.appendChild(verbEl);
     }
 
     function renderWords() {
@@ -1766,35 +1884,16 @@
         el.textContent = shown;
         el.dataset.text = shown;
         el.style.fontSize = it.font + "px";
-        el.classList.toggle("filled", sc.members.includes(m.id) || state.selectedMemeId === m.id || dragId === m.id);
+        // Only the scene's own memes stand out; everything else steps back.
+        const lit = sc.members.includes(m.id) || state.selectedMemeId === m.id || dragId === m.id;
+        el.classList.toggle("filled", lit);
+        el.style.opacity = lit ? "1" : "0.28";
         el.classList.toggle("dragging", dragId === m.id);
-        const sh = it.tile.placed.shape;
         el.style.transformOrigin = "0 0";
-        if (it.kind === "person") {
-          el.style.left = Math.round(sh.FL[0]) + "px";
-          el.style.top = Math.round(sh.FL[1]) + "px";
-          el.style.transform = "none";
-        } else if (it.kind === "thing") {
-          el.style.left = Math.round(sh.L[0]) + "px";
-          el.style.top = Math.round(sh.L[1]) + "px";
-          el.style.transform = `matrix(1, ${SLANT}, 0, 1, 0, 0)`;
-        } else {
-          el.style.left = Math.round(sh.FR[0]) + "px";
-          el.style.top = Math.round(sh.FR[1]) + "px";
-          el.style.transform = `matrix(1, ${-SLANT}, 0, 1, 0, 0)`;
-        }
-      }
-      // The verb of NOW, on top of its tile.
-      if (verbEl) {
-        const lt = leadTileOf(sc, B.tiles);
-        if (lt && lt.placed) {
-          verbEl.textContent = sc.verb || "meets";
-          verbEl.style.left = Math.round(lt.placed.shape.C[0]) + "px";
-          verbEl.style.top = Math.round(lt.placed.shape.C[1]) + "px";
-          verbEl.style.display = "";
-        } else {
-          verbEl.style.display = "none";
-        }
+        el.style.left = Math.round(it.pos.left) + "px";
+        el.style.top = Math.round(it.pos.top) + "px";
+        el.style.transform = it.kind === "person" ? "none"
+          : it.kind === "thing" ? `matrix(1, ${SLANT}, 0, 1, 0, 0)` : `matrix(1, ${-SLANT}, 0, 1, 0, 0)`;
       }
     }
 
@@ -1825,33 +1924,31 @@
           }
         }
 
-        // the tiles' edges, faint: the prism each sentence stands on
-        geoCtx.strokeStyle = state.dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.14)";
-        geoCtx.beginPath();
-        for (const t of board.tiles) {
-          if (!t.placed) continue;
-          const s = t.placed.shape, h = s.hF;
-          const loop = [s.L, s.BL, s.BR, s.R, s.FR, s.FL];
-          geoCtx.moveTo(loop[0][0], loop[0][1]);
-          for (const p of loop.slice(1)) geoCtx.lineTo(p[0], p[1]);
-          geoCtx.closePath();
-          for (const p of [s.L, s.FL, s.FR, s.R]) { geoCtx.moveTo(p[0], p[1]); geoCtx.lineTo(p[0], p[1] + h); }
-          geoCtx.moveTo(s.L[0], s.L[1] + h); geoCtx.lineTo(s.FL[0], s.FL[1] + h); geoCtx.lineTo(s.FR[0], s.FR[1] + h); geoCtx.lineTo(s.R[0], s.R[1] + h);
-        }
-        geoCtx.stroke();
+        // the whole structural grid, as dots, down to the bottom of the glass
+        for (const [x, y] of latticePoints(met)) geoCtx.fillRect(Math.round(x), Math.round(y), 1, 1);
       }
 
-      // ALWAYS: the board. One dot per grid point, down to the bottom of the glass, around the runner's corner;
-      // each tile's corners as slightly larger dots, so the prism reads without a single line.
-      geoCtx.fillStyle = faint;
-      for (const [x, y] of latticePoints(met)) geoCtx.fillRect(Math.round(x), Math.round(y), 1, 1);
+      // ALWAYS: the faint outline of the structure, only around the words. A tile in the scene at NOW
+      // is a shade stronger. (The outline is the tile's shape: a hexagonal prism.)
       layoutBoard();
+      const scNow = getScene();
       for (const t of board.tiles) {
-        if (!t.placed) continue;
-        const s = t.placed.shape, h = s.hF;
-        for (const p of [s.L, s.BL, s.BR, s.R, s.FL, s.FR, [s.L[0], s.L[1] + h], [s.FL[0], s.FL[1] + h], [s.FR[0], s.FR[1] + h], [s.R[0], s.R[1] + h]]) {
-          geoCtx.fillRect(Math.round(p[0]) - 1, Math.round(p[1]) - 1, 2, 2);
-        }
+        if (!t.cur) continue;
+        const s = t.cur.shape, h = s.hF;
+        const lit = [...t.faces.person, ...t.faces.thing, ...t.faces.place].some(m => scNow.members.includes(m.id));
+        geoCtx.strokeStyle = state.dark ? (lit ? "#4a4a4a" : "#262626") : (lit ? "#b4b4b4" : "#e0e0e0");
+        geoCtx.lineWidth = 1;
+        geoCtx.beginPath();
+        const P = p => [Math.round(p[0]) + 0.5, Math.round(p[1]) + 0.5];
+        const loop = [s.L, s.BL, s.BR, s.R, s.FR, s.FL].map(P);
+        geoCtx.moveTo(loop[0][0], loop[0][1]);
+        for (const p of loop.slice(1)) geoCtx.lineTo(p[0], p[1]);
+        geoCtx.closePath();
+        for (const p of [s.L, s.FL, s.FR, s.R].map(P)) { geoCtx.moveTo(p[0], p[1]); geoCtx.lineTo(p[0], p[1] + h); }
+        const bot = [s.L, s.FL, s.FR, s.R].map(p => P([p[0], p[1] + h]));
+        geoCtx.moveTo(bot[0][0], bot[0][1]);
+        for (const p of bot.slice(1)) geoCtx.lineTo(p[0], p[1]);
+        geoCtx.stroke();
       }
 
       // ALWAYS: the equator — time — as dots. They ride the turn, so a spin reads as rotation:
@@ -1877,7 +1974,7 @@
 
     // A scene on the equator is the same tile in miniature: front = its people, left = its things,
     // right = its places. Each face is split into one strip per member; a thread lands on the
-    // bottom edge of its strip, coming up from the board.
+    // bottom edge of its strip, coming up from the board (outer side strips may also be entered from the side).
     function prismGeom(sc, sx, sy, u, hp) {
       const yT = sy - hp / 2;
       const FL = [sx - u, yT], FR = [sx + u, yT];
@@ -1905,10 +2002,9 @@
           const t1 = (i + 1) / n - (i < n - 1 ? 0.07 : 0.05);
           const tl = lerp(p0, p1, t0), tr = lerp(p0, p1, t1);
           const bl = lerp(p3, p2, t0), br = lerp(p3, p2, t1);
-          // The outermost strip of a side face can also be entered from the side, onto the face's outer edge.
           let side = null;
-          if (kind === "thing" && i === 0) side = { dir: 0, x: p0[0], y: (p0[1] + p3[1]) / 2 };          // from the left, moving right
-          if (kind === "place" && i === n - 1) side = { dir: 4, x: p1[0], y: (p1[1] + p2[1]) / 2 };     // from the right, moving left
+          if (kind === "thing" && i === 0) side = { dir: 0, x: p0[0], y: (p0[1] + p3[1]) / 2 };
+          if (kind === "place" && i === n - 1) side = { dir: 4, x: p1[0], y: (p1[1] + p2[1]) / 2 };
           bands.push({
             kind, id: list[i].id,
             poly: [lerp(tl, bl, 0.1), lerp(tr, br, 0.1), lerp(tr, br, 0.9), lerp(tl, bl, 0.9)],
@@ -1916,49 +2012,53 @@
           });
         }
       }
-      return {
-        faces, bands,
-        top: [L, BL, BR, R, FR, FL],
-        hull: [L, BL, BR, R, d(R), d(FR), d(FL), d(L)]
-      };
+      return { faces, bands, top: [L, BL, BR, R, FR, FL], hull: [L, BL, BR, R, d(R), d(FR), d(FL), d(L)] };
     }
 
-    /* THREADS ride the grid: vertical, horizontal, and the hexagon's 30° slants. The routing grid
-       is the board's lattice cut eight ways (RX × RY), so one diagonal step is exactly the slant
-       and every board dot is a routing node. A* with a cost on every bend; no thread crosses a
-       word, a tile, a scene, a number, or another thread. Shortest first; a shut-out thread gets
-       first pick on the next pass. */
+    /* LINES ride the grid: vertical, horizontal, and the hexagon's 30° slants. The routing grid is
+       the board's lattice cut eight ways (RX × RY), so one diagonal step is exactly the slant.
+       Two kinds of line, never crossing a word, a scene, a number, or each other:
+         VERBS  — ink, between two memes of the scene at NOW, the verb written beside the line.
+                  They change scene by scene. They never run back up to the scene.
+         THREADS — each meme's own path up to its strip on the scene at NOW, in its kind's colour.
+                  Like-memes stacked on one face share one path. */
     const RX = LP / 8, RY = (LV / 2) / 8;
     const DIRS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]]; // E SE S SW W NW N NE
     const DCOST = DIRS.map(([dx, dy]) => Math.hypot(dx * RX, dy * RY));
     const UP = 6;
-    let routeCache = { key: "", lines: [] };
+    let routeCache = { key: "", lines: [], verbs: [] };
     let AS = null;
 
-    function aStar(occ, cols, rows, gx, gy, sources, target, wantDir, TURN) {
+    // targets: node indices; wantDir: required arrival direction, or -1 for any.
+    function aStar(occ, cols, rows, gx, gy, sources, targets, wantDir, TURN, allow = []) {
+      const a0 = allow[0] ?? 0, a1 = allow[1] ?? 0;
+      const open = v => v === 0 || v === a0 || v === a1;
       const N = cols * rows, M = N * 8;
-      if (!AS || AS.N !== N) AS = { N, g: new Float32Array(M), prev: new Int32Array(M), seen: new Uint8Array(N), q: new Int32Array(N) };
-      const { g, prev, seen, q } = AS;
+      if (!AS || AS.N !== N) AS = { N, g: new Float32Array(M), prev: new Int32Array(M), seen: new Uint8Array(N), q: new Int32Array(N), tm: new Uint8Array(N) };
+      const { g, prev, seen, q, tm } = AS;
 
-      // Cheap reachability first.
       seen.fill(0);
+      tm.fill(0);
       let qh = 0, qt = 0;
-      q[qt++] = target; seen[target] = 1;
+      for (const t of targets) { tm[t] = 1; if (!seen[t]) { seen[t] = 1; q[qt++] = t; } }
       while (qh < qt) {
         const c = q[qh++], cx = c % cols, cy = (c / cols) | 0;
         for (let d = 0; d < 8; d++) {
           const nx = cx + DIRS[d][0], ny = cy + DIRS[d][1];
           if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
           const nc = ny * cols + nx;
-          if (!seen[nc] && occ[nc] === 0) { seen[nc] = 1; q[qt++] = nc; }
+          if (!seen[nc] && open(occ[nc])) { seen[nc] = 1; q[qt++] = nc; }
         }
       }
       if (!sources.some(s => seen[s.cell])) return null;
 
       g.fill(Infinity);
       prev.fill(-1);
-      const tx = gx(target % cols), ty = gy((target / cols) | 0);
-      const hf = c => Math.hypot(gx(c % cols) - tx, gy((c / cols) | 0) - ty);
+      let hx = 0, hy = 0, hr = 0;
+      for (const t of targets) { hx += gx(t % cols); hy += gy((t / cols) | 0); }
+      hx /= targets.length; hy /= targets.length;
+      for (const t of targets) hr = Math.max(hr, Math.hypot(gx(t % cols) - hx, gy((t / cols) | 0) - hy));
+      const hf = c => Math.max(0, Math.hypot(gx(c % cols) - hx, gy((c / cols) | 0) - hy) - hr);
       const hk = [], hs = [];
       const push = (f, s) => {
         let i = hk.length;
@@ -2001,7 +2101,7 @@
         const st = pop();
         const c = st >> 3, d = st & 7;
         if (f > g[st] + hf(c) + 1e-4) continue;
-        if (c === target && d === wantDir) { goal = st; break; }
+        if (tm[c] && (wantDir < 0 || d === wantDir)) { goal = st; break; }
         const cx = c % cols, cy = (c / cols) | 0;
         for (let nd = 0; nd < 8; nd++) {
           const turn = Math.min((nd - d + 8) & 7, (d - nd + 8) & 7);
@@ -2009,7 +2109,7 @@
           const nx = cx + DIRS[nd][0], ny = cy + DIRS[nd][1];
           if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
           const nc = ny * cols + nx;
-          if (occ[nc] !== 0) continue;
+          if (!open(occ[nc])) continue;
           const ns = nc * 8 + nd;
           const cost = g[st] + DCOST[nd] + (turn ? TURN : 0);
           if (cost < g[ns]) { g[ns] = cost; prev[ns] = st; push(cost + hf(nc), ns); }
@@ -2022,6 +2122,7 @@
     }
 
     function computeRoutes(nowCube, blocks, met) {
+      const sc = getScene();
       const oy = (met.fieldTop + 10) % RY;
       const cols = Math.round(W / RX) + 1, rows = Math.ceil((H - oy) / RY) + 1;
       const gx = i => i * RX, gy = j => oy + j * RY;
@@ -2037,138 +2138,283 @@
         }
         return false;
       };
-      const stamp = (poly, val, gap) => {
+      const stampInto = (arr, poly, val, gap) => {
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
         for (const [x, y] of poly) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
         const i0 = Math.max(0, Math.floor((x0 - gap) / RX)), i1 = Math.min(cols - 1, Math.ceil((x1 + gap) / RX));
         const j0 = Math.max(0, Math.floor((y0 - gap - oy) / RY)), j1 = Math.min(rows - 1, Math.ceil((y1 + gap - oy) / RY));
         for (let j = j0; j <= j1; j++) {
           for (let i = i0; i <= i1; i++) {
-            if (near([gx(i), gy(j)], poly, gap)) base[j * cols + i] = val;
+            if (near([gx(i), gy(j)], poly, gap)) arr[j * cols + i] = val;
           }
         }
       };
+      const ctr = k => [gx(k % cols), gy((k / cols) | 0)];
+      const corners = cells => {
+        const pts = [];
+        for (let i = 0; i < cells.length; i++) {
+          if (i === 0 || i === cells.length - 1 || cells[i] - cells[i - 1] !== cells[i + 1] - cells[i]) pts.push(ctr(cells[i]));
+        }
+        return pts;
+      };
+      const blockPath = (arr, cells) => {
+        for (const c of cells) {
+          const cx = c % cols, cy = (c / cols) | 0;
+          for (let oyy = -1; oyy <= 1; oyy++) {
+            for (let oxx = -1; oxx <= 1; oxx++) {
+              const nx = cx + oxx, ny = cy + oyy;
+              if (nx >= 0 && ny >= 0 && nx < cols && ny < rows) arr[ny * cols + nx] = -1;
+            }
+          }
+        }
+      };
+      // Free nodes touching a word's own edge, each heading straight away from it.
+      const edgeNodes = (arr, owner, allow = 0) => {
+        const out = [];
+        for (let k = 0; k < arr.length; k++) {
+          if (arr[k] !== 0 && (allow === 0 || arr[k] !== allow)) continue;
+          const cx = k % cols, cy = (k / cols) | 0;
+          for (const d of [0, 2, 4, 6, 1, 3, 5, 7]) {
+            const nx = cx + DIRS[d][0], ny = cy + DIRS[d][1];
+            if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+            if (arr[ny * cols + nx] === owner) { out.push({ cell: k, dir: (d + 4) & 7, toward: d }); break; }
+          }
+        }
+        return out;
+      };
+      // Extend the end of a path straight into a word.
+      const stubInto = (pt, toward, quad) => {
+        const [dx, dy] = DIRS[toward];
+        const len = Math.hypot(dx * RX, dy * RY);
+        let px = pt[0], py = pt[1];
+        for (let t = 0; t < 14; t += 0.5) {
+          px = pt[0] + dx * RX * t / len; py = pt[1] + dy * RY * t / len;
+          if (pointInConvex([px, py], quad)) break;
+        }
+        return [px, py];
+      };
 
-      // A tile's open top is air: its threads rise through it toward NOW. Only the words, the verb
-      // of NOW, the scenes, the numbers, the prose and the runner are solid. Each word marks its own
-      // edge so its thread can leave it.
+      // Tiles: each is its own ground — open to its own lines, solid to everyone else's.
+      const tileVal = new Map();
+      board.tiles.forEach((t, i) => { if (t.cur) { tileVal.set(t, -(1000 + i)); stampInto(base, t.cur.hull, -(1000 + i), 2); } });
+      // Words: each marks its own edge so a line can leave it.
       const words = [];
+      const ownerOf = new Map();
       for (const it of board.byId.values()) {
         if (it.hidden || !it.quad) continue;
         words.push(it);
-        stamp(it.quad, words.length, 2);
+        ownerOf.set(it.id, words.length);
+        stampInto(base, it.quad, words.length, 2);
       }
-      for (const b of blocks) stamp(b, -1, GAP);
-      const lt = leadTileOf(getScene(), board.tiles);
-      if (lt && lt.placed && lt.placed.shape.verbBox) stamp(lt.placed.shape.verbBox, -1, GAP);
+      for (const b of blocks) stampInto(base, b, -1, GAP);
 
+      // VERBS ON A TILE: two memes of one tile, linked in this scene. The verb sits on the tile's top;
+      // a short ink line runs from each word's top edge up into it. Drawn first, solid to every thread.
+      const verbs = [];
+      const labelBoxes0 = [];
+      const tileLinks = [], crossLinks = [];
+      for (const ln of (sc.links || [])) {
+        const ia = board.byId.get(ln[0]), ib = board.byId.get(ln[2]);
+        if (!ia || !ib || ia.hidden || ib.hidden) continue;
+        (ia.tile === ib.tile ? tileLinks : crossLinks).push(ln);
+      }
+      const vh = measureWord("x", FONT_VERB, "verb-word").h;
+      // A word's top edge, as a line from its left end to its right end.
+      const topEdge = it => [it.quad[0], it.quad[1]];
+      const onTop = (it, x) => {
+        const [p, q] = topEdge(it);
+        const cx = Math.max(p[0] + 4, Math.min(q[0] - 4, x));
+        return [cx, p[1] + (q[1] - p[1]) * ((cx - p[0]) / ((q[0] - p[0]) || 1))];
+      };
+      const centreX = it => (it.quad[0][0] + it.quad[1][0]) / 2;
+      for (const [a, verb, b] of tileLinks) {
+        const ia = board.byId.get(a), ib = board.byId.get(b);
+        // Each word is touched at the end nearest the other: the verb sits on their joint.
+        const pa = onTop(ia, centreX(ib)), pb = onTop(ib, centreX(ia));
+        const lw = measureWord(verb, FONT_VERB, "verb-word").w;
+        const mx = (pa[0] + pb[0]) / 2;
+        const bottom = Math.min(pa[1], pb[1]) - 6;
+        const box = [mx - lw / 2, bottom - vh, mx + lw / 2, bottom];
+        const midY = (box[1] + box[3]) / 2;
+        const paths = [];
+        for (const [x, y] of [pa, pb]) {
+          if (x >= box[0] + 2 && x <= box[2] - 2) paths.push([[x, y], [x, box[3] + 1]]);
+          else if (x < box[0]) paths.push([[x, y], [x, midY], [box[0] - 2, midY]]);
+          else paths.push([[x, y], [x, midY], [box[2] + 2, midY]]);
+        }
+        for (const p of paths) verbs.push({ verb: null, pts: p });
+        verbs.push({ verb, pts: null, box });
+        labelBoxes0.push(rectPoly(box[0], box[1], box[2], box[3]));
+        stampInto(base, rectPoly(box[0], box[1], box[2], box[3]), -1, GAP);
+        for (const p of paths) for (let i = 0; i < p.length - 1; i++) {
+          const [s, e] = [p[i], p[i + 1]];
+          stampInto(base, [[s[0] - 0.5, s[1] - 0.5], [e[0] + 0.5, s[1] - 0.5], [e[0] + 0.5, e[1] + 0.5], [s[0] - 0.5, e[1] + 0.5]].map(v => v), -1, 2);
+        }
+      }
+
+      // THREADS: one path per meme (one per stack of like-memes) up to a strip of its kind on the scene.
+      // Strips of one kind wear one colour, so a thread takes whichever free strip it can reach without crossing.
       const jobs = [];
-      for (const band of nowCube.geom.bands) {
-        const wi = words.findIndex(it => it.id === band.id);
-        if (wi < 0) continue;
-        const word = words[wi];
-        const cxw = word.quad.reduce((a, p) => a + p[0], 0) / 4, cyw = word.quad.reduce((a, p) => a + p[1], 0) / 4;
-        jobs.push({ band, word, owner: wi + 1, dist: Math.hypot(cxw - band.port[0], cyw - band.port[1]) });
+      for (const id of sc.members) {
+        const it = board.byId.get(id);
+        if (!it || it.hidden || !ownerOf.get(id)) continue;
+        const stackLead = it.tile.faces[it.kind].find(m => sc.members.includes(m.id));
+        if (stackLead && stackLead.id !== id) continue;           // stacked under a like-meme: shares its path
+        const face = nowCube.geom.bands.filter(bd => bd.kind === it.kind);
+        if (!face.length) continue;
+        const word = words[ownerOf.get(id) - 1];
+        const fx = face.reduce((s, bd) => s + bd.port[0], 0) / face.length, fy = face[0].port[1];
+        const cxw = word.quad.reduce((s, p) => s + p[0], 0) / 4, cyw = word.quad.reduce((s, p) => s + p[1], 0) / 4;
+        jobs.push({ id, kind: it.kind, word, owner: ownerOf.get(id), dist: Math.hypot(cxw - fx, cyw - fy) });
       }
       jobs.sort((a, b) => a.dist - b.dist);
 
-      const runOnce = (order, TURN) => {
-        const occ = base.slice();
+      const upTarget = (occ, band) => {
+        const ti = Math.round(band.port[0] / RX);
+        for (let j = Math.ceil((band.port[1] + GAP + RY - oy) / RY); j < rows && gy(j) < band.port[1] + 24; j++) {
+          const k = j * cols + ti;
+          if (occ[k] === 0) return k;
+        }
+        return -1;
+      };
+      const sideTarget = (occ, band) => {
+        if (!band.side) return -1;
+        const tj = Math.round((band.side.y - oy) / RY);
+        const sgn = band.side.dir === 0 ? -1 : 1;
+        for (let i = Math.round(band.side.x / RX) + sgn * 2; i >= 0 && i < cols && Math.abs(gx(i) - band.side.x) < 24; i += sgn) {
+          const k = tj * cols + i;
+          if (occ[k] === 0) return k;
+        }
+        return -1;
+      };
+
+      const runOnce = (order, TURN, start) => {
+        const occ = start.slice();
         const lines = [], failed = [];
+        const taken = new Set();
         for (const job of order) {
-          const { band, word, owner } = job;
-          // Land: straight up into the strip's bottom edge, or (outer side strips) straight in from the side.
-          const landings = [];
-          {
-            const ti = Math.round(band.port[0] / RX);
-            for (let j = Math.ceil((band.port[1] + GAP + RY - oy) / RY); j < rows && gy(j) < band.port[1] + 24; j++) {
-              const k = j * cols + ti;
-              if (occ[k] === 0) { landings.push({ target: k, dir: UP, how: "up" }); break; }
+          const { word, owner } = job;
+          const own = tileVal.get(word.tile) || 0;
+          const sources = edgeNodes(occ, owner, own);
+          const free = nowCube.geom.bands.filter(bd => bd.kind === job.kind && !taken.has(bd));
+          if (!sources.length || !free.length) { failed.push(job); continue; }
+          // From below, onto any free strip of its kind ...
+          const ups = new Map();
+          for (const bd of free) { const k = upTarget(occ, bd); if (k >= 0 && !ups.has(k)) ups.set(k, bd); }
+          let cells = ups.size ? aStar(occ, cols, rows, gx, gy, sources, [...ups.keys()], UP, TURN, [own]) : null;
+          let band = cells ? ups.get(cells[cells.length - 1]) : null, how = "up";
+          // ... or in from the side, onto an outer strip.
+          if (!cells) {
+            for (const bd of free) {
+              const k = sideTarget(occ, bd);
+              if (k < 0) continue;
+              cells = aStar(occ, cols, rows, gx, gy, sources, [k], bd.side.dir, TURN, [own]);
+              if (cells) { band = bd; how = "side"; break; }
             }
-          }
-          if (band.side) {
-            const tj = Math.round((band.side.y - oy) / RY);
-            const sgn = band.side.dir === 0 ? -1 : 1;
-            for (let i = Math.round(band.side.x / RX) + sgn * 2; i >= 0 && i < cols && Math.abs(gx(i) - band.side.x) < 24; i += sgn) {
-              const k = tj * cols + i;
-              if (occ[k] === 0) { landings.push({ target: k, dir: band.side.dir, how: "side" }); break; }
-            }
-          }
-          if (!landings.length) { failed.push(job); continue; }
-
-          // Leave: any free node touching the word's own edge, heading straight away from it.
-          const sources = [];
-          for (let k = 0; k < occ.length; k++) {
-            if (occ[k] !== 0) continue;
-            const cx = k % cols, cy = (k / cols) | 0;
-            for (const d of [0, 2, 4, 6, 1, 3, 5, 7]) {
-              const nx = cx + DIRS[d][0], ny = cy + DIRS[d][1];
-              if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
-              if (occ[ny * cols + nx] === owner) { sources.push({ cell: k, dir: (d + 4) & 7, toward: d }); break; }
-            }
-          }
-          if (!sources.length) { failed.push(job); continue; }
-
-          let cells = null, landed = null;
-          for (const ld of landings) {
-            cells = aStar(occ, cols, rows, gx, gy, sources, ld.target, ld.dir, TURN);
-            if (cells) { landed = ld; break; }
           }
           if (!cells) { failed.push(job); continue; }
-
-          const ctr = k => [gx(k % cols), gy((k / cols) | 0)];
-          const pts = [];
-          for (let i = 0; i < cells.length; i++) {
-            if (i === 0 || i === cells.length - 1 || cells[i] - cells[i - 1] !== cells[i + 1] - cells[i]) pts.push(ctr(cells[i]));
-          }
-          // Stub from the first node straight into the word.
+          taken.add(band);
+          const pts = corners(cells);
           const src = sources.find(s => s.cell === cells[0]);
-          if (src) {
-            const [sx, sy] = pts[0];
-            const [dx, dy] = DIRS[src.toward];
-            const len = Math.hypot(dx * RX, dy * RY);
-            let px = sx, py = sy;
-            for (let t = 0; t < 14; t += 0.5) {
-              px = sx + dx * RX * t / len; py = sy + dy * RY * t / len;
-              if (pointInConvex([px, py], word.quad)) break;
-            }
-            pts.unshift([px, py]);
-          }
-          // Stub from the last node onto the strip: straight up onto its bottom edge, or straight in onto the face's side.
+          if (src) pts.unshift(stubInto(pts[0], src.toward, word.quad));
           const [ex, ey] = pts[pts.length - 1];
-          if (landed.how === "side") {
+          if (how === "side") {
             pts.push([band.side.x, ey]);
           } else {
             const { bl, br } = band;
             const tt = Math.max(0, Math.min(1, (ex - bl[0]) / ((br[0] - bl[0]) || 1)));
             pts.push([ex, bl[1] + (br[1] - bl[1]) * tt]);
           }
-          lines.push({ kind: band.kind, id: band.id, pts });
-
-          for (const c of cells) {
-            const cx = c % cols, cy = (c / cols) | 0;
-            for (let oyy = -1; oyy <= 1; oyy++) {
-              for (let oxx = -1; oxx <= 1; oxx++) {
-                const nx = cx + oxx, ny = cy + oyy;
-                if (nx >= 0 && ny >= 0 && nx < cols && ny < rows) occ[ny * cols + nx] = -1;
-              }
-            }
-          }
+          lines.push({ kind: job.kind, id: job.id, pts });
+          blockPath(occ, cells);
         }
-        return { lines, failed };
+        return { lines, failed, occ };
       };
 
       // Stiff threads first (a bend costs 60px of line: they go round, never stairstep).
       // If one is shut out, it picks first, and only then may threads bend tighter. Keep the best pass.
-      let order = jobs.slice();
-      let best = null;
-      for (const turn of [60, 60, 18, 18]) {
-        const res = runOnce(order, turn);
-        if (!best || res.lines.length > best.lines.length) best = res;
-        if (!res.failed.length) break;
-        order = [...res.failed, ...order.filter(j => !res.failed.includes(j))];
+      const threadPasses = (start) => {
+        let order = jobs.slice();
+        let best = null;
+        for (const turn of [60, 60, 18, 18]) {
+          const res = runOnce(order, turn, start);
+          if (!best || res.lines.length > best.lines.length) best = res;
+          if (!res.failed.length) break;
+          order = [...res.failed, ...order.filter(j => !res.failed.includes(j))];
+        }
+        return best || { lines: [], occ: start.slice() };
+      };
+
+      // VERBS between tiles: the scene's own links between its memes, ink, each with its word beside it.
+      const crossVerbs = (base2) => {
+      const out = [];
+      const labelBoxes = labelBoxes0.slice();
+      const wordQuads = words.map(w => w.quad);
+      const labelFits = (r) => {
+        if (r[0] < 4 || r[2] > W - 4 || r[1] < (state.pulledUp ? 104 : 240) || r[3] > H - 4) return false;
+        const poly = rectPoly(r[0], r[1], r[2], r[3]);
+        for (const q of wordQuads) if (!polysApart(poly, q, 2)) return false;
+        for (const b of blocks) if (!polysApart(poly, b, 2)) return false;
+        for (const b of labelBoxes) if (!polysApart(poly, b, 3)) return false;
+        const i0 = Math.max(0, Math.floor((r[0] - 2) / RX)), i1 = Math.min(cols - 1, Math.ceil((r[2] + 2) / RX));
+        const j0 = Math.max(0, Math.floor((r[1] - 2 - oy) / RY)), j1 = Math.min(rows - 1, Math.ceil((r[3] + 2 - oy) / RY));
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const v = base2[j * cols + i]; if (v === -1 || v > 0) return false; }
+        return true;
+      };
+      for (const [a, verb, b] of crossLinks) {
+        const oa = ownerOf.get(a), ob = ownerOf.get(b);
+        if (!oa || !ob) continue;
+        const ta = tileVal.get(words[oa - 1].tile) || 0, tb = tileVal.get(words[ob - 1].tile) || 0;
+        const sources = edgeNodes(base2, oa, ta);
+        const targetsList = edgeNodes(base2, ob, tb);
+        if (!sources.length || !targetsList.length) continue;
+        const cells = aStar(base2, cols, rows, gx, gy, sources, targetsList.map(t => t.cell), -1, 30, [ta, tb]);
+        if (!cells) continue;
+        const pts = corners(cells);
+        const src = sources.find(s => s.cell === cells[0]);
+        const dst = targetsList.find(s => s.cell === cells[cells.length - 1]);
+        if (src) pts.unshift(stubInto(pts[0], src.toward, words[oa - 1].quad));
+        if (dst) pts.push(stubInto(pts[pts.length - 1], dst.toward, words[ob - 1].quad));
+        // The verb sits beside the longest straight run of its line.
+        const lab = measureWord(verb, FONT_VERB, "verb-word");
+        const segs = [];
+        for (let i = 0; i < pts.length - 1; i++) segs.push([pts[i], pts[i + 1]]);
+        segs.sort((s, t) => Math.hypot(t[1][0] - t[0][0], t[1][1] - t[0][1]) - Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1]));
+        let box = null;
+        for (const [p, q] of segs) {
+          const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2;
+          const vertical = Math.abs(q[0] - p[0]) < 0.5;
+          const tries = vertical
+            ? [[mx + 4, my - lab.h / 2], [mx - 4 - lab.w, my - lab.h / 2]]
+            : [[mx - lab.w / 2, my - lab.h - 4], [mx - lab.w / 2, my + 4]];
+          for (const [lx, ly] of tries) {
+            const r = [lx, ly, lx + lab.w, ly + lab.h];
+            if (labelFits(r)) { box = r; break; }
+          }
+          if (box) break;
+        }
+        if (!box) {                                   // no clear spot beside the line: the verb stands at its middle
+          const [p, q] = segs[0];
+          const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2;
+          box = [mx - lab.w / 2, my - lab.h - 4, mx + lab.w / 2, my - 4];
+        }
+        labelBoxes.push(rectPoly(box[0], box[1], box[2], box[3]));
+        out.push({ verb, pts, box });
+        blockPath(base2, cells);
+        stampInto(base2, rectPoly(box[0], box[1], box[2], box[3]), -1, GAP);
       }
-      return best ? best.lines : [];
+      return out;
+      };
+
+      // Two plans: threads first, or verbs first. Keep the one that draws more; on a tie, the verbs win.
+      const planT = threadPasses(base);
+      const verbsT = crossVerbs(planT.occ);
+      const occV = base.slice();
+      const verbsV = crossVerbs(occV);
+      const planV = threadPasses(occV);
+      const useV = planV.lines.length + verbsV.length >= planT.lines.length + verbsT.length;
+      const plan = useV ? planV : planT;
+      return { lines: plan.lines, verbs: verbs.concat(useV ? verbsV : verbsT), wantThreads: jobs.length };
     }
 
     function renderSVG() {
@@ -2194,7 +2440,7 @@
         if (p.z <= 0.03) return;                        // behind the globe: not yet, or long gone
         const k = p.z / COS_T;                          // 1 at NOW → 0 at the horizon
         const k6 = Math.pow(k, 6);
-        const u = 4 + 18 * k6, hp = 6 + 14 * k6;          // NOW: 88 wide, room for every thread to land
+        const u = 4 + 18 * k6, hp = 6 + 14 * k6;
         cubes.push({ sc, idx, lon, p, k, geom: prismGeom(sc, p.x, p.y, u, hp) });
       });
       cubes.sort((a, b) => a.k - b.k);                  // far first, NOW last, on top
@@ -2208,31 +2454,39 @@
         labels.push({ x: L.x, y: L.y, c });
       }
 
-      // Threads, only while a scene stands at NOW.
-      const threadGroup = svgNode("g");
-      svgEl.appendChild(threadGroup);
+      const lineGroup = svgNode("g");
+      svgEl.appendChild(lineGroup);
       const nowCube = cubes.find(c => c.idx === state.activeIdx);
       if (settled && nowCube) {
-        layoutBoard();
-        const key = [board.key, state.activeIdx, H, state.pulledUp ? 1 : 0, total].join("#");
+        const key = [board.nowKey, H, state.pulledUp ? 1 : 0, total, state.dark ? 1 : 0].join("#");
         if (routeCache.key !== key) {
           const topClip = state.pulledUp ? 104 : 240;
           const blocks = [rectPoly(0, 0, W, topClip), rectPoly(0, 0, 3, H), rectPoly(W - 3, 0, W, H), rectPoly(0, H - 3, W, H)];
           const rr = runnerRect();
-          if (rr) blocks.push(rectPoly(rr[0], rr[1], rr[2], rr[3]));
+          blocks.push(rectPoly(rr[0], rr[1], rr[2], rr[3]));
           for (const c of cubes) blocks.push(c.geom.hull);
           for (const L of labels) blocks.push(rectPoly(L.x - 14, L.y - 7, L.x + 14, L.y + 5));
           blocks.push(rectPoly(nowL.x - 14, nowL.y - 7, nowL.x + 14, nowL.y + 5));
-          routeCache = { key, lines: computeRoutes(nowCube, blocks, met) };
+          routeCache = { key, ...computeRoutes(nowCube, blocks, met) };
+        }
+        for (const v of routeCache.verbs) {
+          if (v.pts) lineGroup.appendChild(svgNode("polyline", {
+            points: v.pts.map(pt).join(" "), fill: "none", stroke: ink, "stroke-width": 1,
+            "stroke-linejoin": "miter", "stroke-linecap": "butt", opacity: 0.8
+          }));
+          if (!v.verb) continue;
+          const t = svgNode("text", {
+            x: ((v.box[0] + v.box[2]) / 2).toFixed(1), y: ((v.box[1] + v.box[3]) / 2 + 1).toFixed(1),
+            "text-anchor": "middle", "dominant-baseline": "middle", fill: ink,
+            "font-family": '"VT323", monospace', "font-size": FONT_VERB + "px"
+          });
+          t.textContent = v.verb;
+          lineGroup.appendChild(t);
         }
         for (const line of routeCache.lines) {
-          threadGroup.appendChild(svgNode("polyline", {
-            points: line.pts.map(pt).join(" "),
-            fill: "none",
-            stroke: COLORS[line.kind],
-            "stroke-width": 1.5,
-            "stroke-linejoin": "miter",
-            "stroke-linecap": "butt"
+          lineGroup.appendChild(svgNode("polyline", {
+            points: line.pts.map(pt).join(" "), fill: "none", stroke: COLORS[line.kind], "stroke-width": 1.5,
+            "stroke-linejoin": "miter", "stroke-linecap": "butt"
           }));
         }
       }
@@ -2419,31 +2673,24 @@
       }
     });
 
-    // Runner Sprite Gestures: Tap -> Quick-Add, Drag Up -> Pull-Up Center, Hold (400ms) / Double-Tap -> Sprite Studio
+    // THE RUNNER: press and slide.
+    //   Slide up   — he slides up the right edge and pulls the globe up to the whole glass. Slide down brings it back.
+    //   Slide left — the chat opens.
+    //   Tap him with the chat open — Spriteworld. (Tap him otherwise — the chat.)
     runnerDock.addEventListener("pointerdown", (e) => {
       e.stopPropagation();
       ensureAudio();
       try { runnerDock.setPointerCapture(e.pointerId); } catch (_) {}
       const pt = toPhoneCoords(e);
-
-      clearTimeout(state.runnerHoldTimer);
       state.drag = {
         type: "runner",
         pointerId: e.pointerId,
         captureEl: runnerDock,
         startX: pt.x, startY: pt.y,
+        dx: 0, dy: 0,
         moved: false,
-        held: false
+        axis: null
       };
-
-      state.runnerHoldTimer = setTimeout(() => {
-        if (state.drag && state.drag.type === "runner" && !state.drag.moved) {
-          state.drag.held = true;
-          state.drag = null;
-          playTick("lock");
-          openStudio();
-        }
-      }, 400);
     });
 
     window.addEventListener("pointermove", (e) => {
@@ -2472,17 +2719,21 @@
       }
 
       if (state.drag.type === "runner") {
-        const dy = pt.y - state.drag.startY;
-        if (Math.hypot(pt.x - state.drag.startX, dy) > 8) {
-          state.drag.moved = true;
-          clearTimeout(state.runnerHoldTimer);
+        const d = state.drag;
+        d.dx = pt.x - d.startX;
+        d.dy = pt.y - d.startY;
+        if (!d.axis && Math.hypot(d.dx, d.dy) > 10) {
+          d.moved = true;
+          d.axis = Math.abs(d.dy) >= Math.abs(d.dx) ? "y" : "x";
         }
-        if (!state.pulledUp && dy < -45) {
-          state.drag = null;
-          setPulledUp(true);
-        } else if (state.pulledUp && dy > 45) {
-          state.drag = null;
-          setPulledUp(false);
+        if (d.axis === "y") {
+          // He slides with the finger, staying on the right edge.
+          const lo = state.pulledUp ? 0 : -(H - 200), hi = state.pulledUp ? H - 200 : 0;
+          runnerDock.style.translate = `0 ${Math.round(Math.max(lo, Math.min(hi, d.dy)))}px`;
+        } else if (d.axis === "x" && d.dx < -40 && !qaOverlay.classList.contains("open")) {
+          d.axis = "done";
+          playTick("detent");
+          openQuickAdd();
         }
         return;
       }
@@ -2524,16 +2775,20 @@
         return;
       }
 
-      if (d.type === "runner" && !d.moved && !d.held) {
-        const now = performance.now();
-        if (now - state.lastRunnerTap < 320) {
-          state.lastRunnerTap = 0;
-          playTick("lock");
-          openStudio();
-        } else {
-          state.lastRunnerTap = now;
-          playTick("detent");
-          openQuickAdd();
+      if (d.type === "runner") {
+        runnerDock.style.translate = "";
+        if (d.axis === "y") {
+          if (!state.pulledUp && d.dy < -45) setPulledUp(true);
+          else if (state.pulledUp && d.dy > 45) setPulledUp(false);
+        } else if (!d.moved) {
+          if (qaOverlay.classList.contains("open")) {
+            playTick("lock");
+            closeQuickAdd();
+            openStudio();
+          } else {
+            playTick("detent");
+            openQuickAdd();
+          }
         }
         return;
       }
@@ -2636,14 +2891,20 @@
        ======================================================================== */
     function openQuickAdd() {
       qaOverlay.classList.add("open");
+      runnerDock.classList.add("over-chat");     // he stays on top of the chat: tap him for Spriteworld
       qaInput.value = "";
       setTimeout(() => { try { qaInput.focus(); } catch (_) {} }, 50);
+    }
+
+    function closeQuickAdd() {
+      qaOverlay.classList.remove("open");
+      runnerDock.classList.remove("over-chat");
     }
 
     qaBack.addEventListener("click", () => {
       ensureAudio();
       playTick("detent");
-      qaOverlay.classList.remove("open");
+      closeQuickAdd();
     });
 
     qaKindRow.querySelectorAll("button").forEach(btn => {
@@ -2719,8 +2980,8 @@
 
     function openStudio() {
       state.studioSpriteKey = null;
-      stTitle.textContent = "Sprite Studio";
-      stSub.textContent = "Tap Runner, Squatch, or Orv to paint in 2D or 3D solid voxel blocks.";
+      stTitle.textContent = "Spriteworld";
+      stSub.textContent = "";
       stRoster.style.display = "flex";
       edWrap.classList.remove("active");
       stOverlay.classList.add("open");
@@ -2731,8 +2992,8 @@
       playTick("detent");
       if (state.studioSpriteKey) {
         state.studioSpriteKey = null;
-        stTitle.textContent = "Sprite Studio";
-        stSub.textContent = "Tap Runner, Squatch, or Orv to paint in 2D or 3D solid voxel blocks.";
+        stTitle.textContent = "Spriteworld";
+        stSub.textContent = "";
         stRoster.style.display = "flex";
         edWrap.classList.remove("active");
       } else {
@@ -2747,7 +3008,7 @@
         state.studioSpriteKey = slot.dataset.sprite;
         const sp = spriteGrids[state.studioSpriteKey];
         stTitle.textContent = sp.name;
-        stSub.textContent = "2D: tap to paint/erase · 3D: drag to spin · → Tinker saves a 32px sprite for Tinker's npcs/ folder.";
+        stSub.textContent = "";
         stRoster.style.display = "none";
         edWrap.classList.add("active");
         renderSpriteEditor();
@@ -2975,10 +3236,11 @@
               state.activeIdx = idx; state.wheelAngle = 0; state.wheelVel = 0; state.isLocked = true;
               const t = performance.now();
               renderHeader(); renderWords(); renderSVG();
-              const want = sc.members.filter(id => getMeme(id)).length;
+              const want = routeCache.wantThreads || 0;
+              const verbsWant = (sc.links || []).filter(([a, , b]) => board.byId.get(a) && !board.byId.get(a).hidden && board.byId.get(b) && !board.byId.get(b).hidden).length;
               const hidden = [...board.byId.values()].filter(v => v.hidden).length;
               const short = [...board.byId.values()].filter(v => !v.hidden && v.text !== getMeme(v.id).name).map(v => v.text);
-              out.push({ world: wid, scene: sc.id, threads: routeCache.lines.length, want, hidden, short, ms: Math.round(performance.now() - t) });
+              out.push({ world: wid, scene: sc.id, threads: routeCache.lines.length, want, verbs: routeCache.verbs.filter(v => v.verb).length, verbsWant, hidden, short, ms: Math.round(performance.now() - t) });
             });
           }
           loadWorld("starwars");
