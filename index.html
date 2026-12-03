@@ -1936,7 +1936,7 @@
         if (!t.cur) continue;
         const s = t.cur.shape, h = s.hF;
         const lit = [...t.faces.person, ...t.faces.thing, ...t.faces.place].some(m => scNow.members.includes(m.id));
-        geoCtx.strokeStyle = state.dark ? (lit ? "#4a4a4a" : "#262626") : (lit ? "#b4b4b4" : "#e0e0e0");
+        geoCtx.strokeStyle = state.dark ? (lit ? "#4a4a4a" : "#141414") : (lit ? "#b4b4b4" : "#f2f2f2");
         geoCtx.lineWidth = 1;
         geoCtx.beginPath();
         const P = p => [Math.round(p[0]) + 0.5, Math.round(p[1]) + 0.5];
@@ -2229,26 +2229,25 @@
       const centreX = it => (it.quad[0][0] + it.quad[1][0]) / 2;
       for (const [a, verb, b] of tileLinks) {
         const ia = board.byId.get(a), ib = board.byId.get(b);
-        // Each word is touched at the end nearest the other: the verb sits on their joint.
-        const pa = onTop(ia, centreX(ib)), pb = onTop(ib, centreX(ia));
+        // A bracket: a leg up from each name, a bridge between them, the verb ON the bridge.
         const lw = measureWord(verb, FONT_VERB, "verb-word").w;
-        const mx = (pa[0] + pb[0]) / 2;
-        const bottom = Math.min(pa[1], pb[1]) - 6;
-        const box = [mx - lw / 2, bottom - vh, mx + lw / 2, bottom];
-        const midY = (box[1] + box[3]) / 2;
-        const paths = [];
-        for (const [x, y] of [pa, pb]) {
-          if (x >= box[0] + 2 && x <= box[2] - 2) paths.push([[x, y], [x, box[3] + 1]]);
-          else if (x < box[0]) paths.push([[x, y], [x, midY], [box[0] - 2, midY]]);
-          else paths.push([[x, y], [x, midY], [box[2] + 2, midY]]);
+        const [lt, rt] = centreX(ia) <= centreX(ib) ? [ia, ib] : [ib, ia];
+        let pl = onTop(lt, centreX(lt)), pr = onTop(rt, centreX(rt));
+        if (pr[0] - pl[0] < lw + 18) {                     // give the verb room: legs move apart
+          pl = onTop(lt, pr[0] - lw - 18);
+          pr = onTop(rt, pl[0] + lw + 18);
         }
-        for (const p of paths) verbs.push({ verb: null, pts: p });
-        verbs.push({ verb, pts: null, box });
+        const by = Math.min(pl[1], pr[1]) - 4 - vh / 2;
+        const mx = (pl[0] + pr[0]) / 2;
+        const box = [mx - lw / 2 - 3, by - vh / 2, mx + lw / 2 + 3, by + vh / 2];
+        const bracket = [pl, [pl[0], by], [pr[0], by], pr];
+        verbs.push({ verb, pts: bracket, box, inline: true });
         labelBoxes0.push(rectPoly(box[0], box[1], box[2], box[3]));
         stampInto(base, rectPoly(box[0], box[1], box[2], box[3]), -1, GAP);
-        for (const p of paths) for (let i = 0; i < p.length - 1; i++) {
-          const [s, e] = [p[i], p[i + 1]];
-          stampInto(base, [[s[0] - 0.5, s[1] - 0.5], [e[0] + 0.5, s[1] - 0.5], [e[0] + 0.5, e[1] + 0.5], [s[0] - 0.5, e[1] + 0.5]].map(v => v), -1, 2);
+        for (let i = 0; i < bracket.length - 1; i++) {
+          const [s, e] = [bracket[i], bracket[i + 1]];
+          stampInto(base, [[Math.min(s[0], e[0]) - 0.5, Math.min(s[1], e[1]) - 0.5], [Math.max(s[0], e[0]) + 0.5, Math.min(s[1], e[1]) - 0.5],
+            [Math.max(s[0], e[0]) + 0.5, Math.max(s[1], e[1]) + 0.5], [Math.min(s[0], e[0]) - 0.5, Math.max(s[1], e[1]) + 0.5]], -1, 2);
         }
       }
 
@@ -2380,8 +2379,14 @@
         const segs = [];
         for (let i = 0; i < pts.length - 1; i++) segs.push([pts[i], pts[i + 1]]);
         segs.sort((s, t) => Math.hypot(t[1][0] - t[0][0], t[1][1] - t[0][1]) - Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1]));
-        let box = null;
-        for (const [p, q] of segs) {
+        let box = null, inline = false;
+        for (const [p, q] of segs) {                  // on the line: a flat run long enough to carry the word
+          if (Math.abs(q[1] - p[1]) > 0.5 || Math.abs(q[0] - p[0]) < lab.w + 14) continue;
+          const mx = (p[0] + q[0]) / 2, my = p[1];
+          const r = [mx - lab.w / 2 - 3, my - lab.h / 2, mx + lab.w / 2 + 3, my + lab.h / 2];
+          if (labelFits(r)) { box = r; inline = true; break; }
+        }
+        if (!box) for (const [p, q] of segs) {
           const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2;
           const vertical = Math.abs(q[0] - p[0]) < 0.5;
           const tries = vertical
@@ -2399,7 +2404,7 @@
           box = [mx - lab.w / 2, my - lab.h - 4, mx + lab.w / 2, my - 4];
         }
         labelBoxes.push(rectPoly(box[0], box[1], box[2], box[3]));
-        out.push({ verb, pts, box });
+        out.push({ verb, pts, box, inline });
         blockPath(base2, cells);
         stampInto(base2, rectPoly(box[0], box[1], box[2], box[3]), -1, GAP);
       }
@@ -2472,9 +2477,12 @@
         for (const v of routeCache.verbs) {
           if (v.pts) lineGroup.appendChild(svgNode("polyline", {
             points: v.pts.map(pt).join(" "), fill: "none", stroke: ink, "stroke-width": 1,
-            "stroke-linejoin": "miter", "stroke-linecap": "butt", opacity: 0.8
+            "stroke-linejoin": "miter", "stroke-linecap": "butt"
           }));
           if (!v.verb) continue;
+          if (v.inline) lineGroup.appendChild(svgNode("rect", {
+            x: v.box[0].toFixed(1), y: (v.box[1] + 2).toFixed(1), width: (v.box[2] - v.box[0]).toFixed(1), height: (v.box[3] - v.box[1] - 4).toFixed(1), fill: paper
+          }));
           const t = svgNode("text", {
             x: ((v.box[0] + v.box[2]) / 2).toFixed(1), y: ((v.box[1] + v.box[3]) / 2 + 1).toFixed(1),
             "text-anchor": "middle", "dominant-baseline": "middle", fill: ink,
@@ -2504,6 +2512,14 @@
             g.appendChild(svgNode("polygon", { points: b.poly.map(pt).join(" "), fill: COLORS[b.kind] }));
           }
         }
+        // the same faint outline a tile wears on the board: one object, one shape
+        const edge = state.dark ? "#4a4a4a" : "#b4b4b4";
+        const [L, BL, BR, R, FR, FL] = c.geom.top;
+        const hpx = c.geom.hull[4][1] - R[1];
+        const dn = p => [p[0], p[1] + hpx];
+        g.appendChild(svgNode("polygon", { points: c.geom.top.map(pt).join(" "), fill: "none", stroke: edge, "stroke-width": 1 }));
+        g.appendChild(svgNode("polyline", { points: [L, dn(L), dn(FL), dn(FR), dn(R), R].map(pt).join(" "), fill: "none", stroke: edge, "stroke-width": 1 }));
+        for (const p of [FL, FR]) g.appendChild(svgNode("polyline", { points: [p, dn(p)].map(pt).join(" "), fill: "none", stroke: edge, "stroke-width": 1 }));
         g.addEventListener("pointerdown", (e) => startWheelDrag(e, c.idx, isNow));
         cubeGroup.appendChild(g);
       }
