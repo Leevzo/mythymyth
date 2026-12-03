@@ -1798,7 +1798,7 @@
 
     // Buffers reused across searches; the heap holds plain numbers, no tuples.
     let AS = null;
-    function aStar(occ, cols, rows, sources, target, wantDir) {
+    function aStar(occ, cols, rows, sources, target, wantDir, TURN) {
       const N = cols * rows, M = N * 4;
       if (!AS || AS.N !== N) AS = { N, g: new Float32Array(M), prev: new Int32Array(M), seen: new Uint8Array(N), q: new Int32Array(N) };
       const { g, prev, seen, q } = AS;
@@ -1822,7 +1822,10 @@
       g.fill(Infinity);
       prev.fill(-1);
       const tx = target % cols, ty = (target / cols) | 0;
-      const hf = c => Math.abs((c % cols) - tx) + Math.abs(((c / cols) | 0) - ty);
+      const hf = c => {
+        const dx = Math.abs((c % cols) - tx), dy = Math.abs(((c / cols) | 0) - ty);
+        return dx + dy + (dx && dy ? TURN : 0);
+      };
       const hk = [], hs = [];
       const push = (f, s) => {
         let i = hk.length;
@@ -1854,7 +1857,6 @@
         }
         return s;
       };
-      const TURN = 6;
       for (const s of sources) {
         if (!seen[s.cell]) continue;
         const st = s.cell * 4 + s.dir;
@@ -1925,7 +1927,7 @@
 
       // One pass routes the jobs in the given order on a fresh copy of the ground.
       const base = occ;
-      const runOnce = (order) => {
+      const runOnce = (order, turn) => {
       const occ = base.slice();
       const lines = [];
       const failed = [];
@@ -1962,7 +1964,7 @@
         for (const opt of options) {
           const target = targetFor(opt);
           if (target < 0) continue;
-          cells = aStar(occ, cols, rows, sources, target, opt.dir);
+          cells = aStar(occ, cols, rows, sources, target, opt.dir, turn);
           if (cells) { used = opt; break; }
         }
         if (!cells) { failed.push(job); continue; }
@@ -2010,11 +2012,12 @@
       return { lines, failed };
       };
 
-      // Shortest first. If a thread is shut out, give it first pick and route again; keep the best pass.
+      // Shortest first, stiff threads (a bend costs 20 cells: they go round, they do not stairstep).
+      // If a thread is shut out, give it first pick; only then allow tighter bends. Keep the best pass.
       let order = jobs.slice();
       let best = null;
-      for (let attempt = 0; attempt < 3; attempt++) {
-        const res = runOnce(order);
+      for (const turn of [20, 20, 6, 6]) {
+        const res = runOnce(order, turn);
         if (!best || res.lines.length > best.lines.length) best = res;
         if (!res.failed.length) break;
         order = [...res.failed, ...order.filter(j => !res.failed.includes(j))];
