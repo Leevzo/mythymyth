@@ -7,6 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+  <script src="economy.js"></script>
+  <script>if (window.parent !== window) document.documentElement.classList.add("embedded");</script>
   <style>
     /* ==========================================================================
        MINIMALIST 1.0 / SYSTEM 1.0 — PAPER & INK
@@ -88,6 +90,30 @@
     body.fill {
       background: var(--paper);
     }
+
+    /* Inside the shell, in the dark, the Crown floats on the stars. */
+    html.embedded.dark, html.embedded.dark body, html.embedded.dark body.fill, html.embedded.dark #phone {
+      background: transparent;
+    }
+
+    /* THE PURSE: sparks and blocks, top right, beside the moon. */
+    #purse {
+      position: absolute;
+      top: 18px;
+      right: 50px;
+      z-index: 220;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      font-family: var(--font-num);
+      font-size: 8px;
+      color: var(--ink);
+      pointer-events: none;
+    }
+    #purse span { display: inline-flex; gap: 4px; align-items: center; }
+    #purse canvas { width: 9px; height: 9px; image-rendering: pixelated; }
+    #purse.blink { animation: purseblink 0.5s steps(2) 1; }
+    @keyframes purseblink { 50% { opacity: 0.2; } }
 
     /* ==========================================================================
        1. TOP BAR (y: 12px..40px) — 3 PIXEL PROJECT ICONS + MOON/SUN TOGGLE
@@ -664,6 +690,11 @@
     <button id="dock-back-btn" type="button" aria-label="Dock Globe">[ &lt; ]</button>
 
     <!-- Top-Right: Crisp 20x20 Pixel-Art Silver Moon <-> Golden Sun -->
+    <div id="purse" aria-label="Sparks and blocks">
+      <span><canvas id="ico-spark" width="9" height="9"></canvas><b id="purse-sparks">0</b></span>
+      <span><canvas id="ico-block" width="9" height="9"></canvas><b id="purse-blocks">0</b></span>
+    </div>
+
     <button id="theme-btn" type="button" aria-label="Toggle Theme">
       <canvas id="ico-theme" width="20" height="20"></canvas>
     </button>
@@ -697,6 +728,22 @@
     </div>
 
     <!-- OVERLAY 1: Quick-Add / Orv & Archemythos -->
+    <section id="runner-overlay" class="overlay" aria-label="Name the Runner">
+      <button class="ov-back" id="rn-back" type="button">[ &lt; ]</button>
+      <h2 class="ov-title">Runner</h2>
+      <input id="rn-name" class="m-input" type="text" maxlength="24" autocomplete="off" placeholder="his name" />
+      <div class="btn-row" id="rn-kinds">
+        <button class="m-btn" data-p="Blunt" type="button">Blunt</button>
+        <button class="m-btn" data-p="Gentle" type="button">Gentle</button>
+        <button class="m-btn" data-p="Wry" type="button">Wry</button>
+        <button class="m-btn" data-p="Fierce" type="button">Fierce</button>
+        <button class="m-btn" data-p="Dreamy" type="button">Dreamy</button>
+        <button class="m-btn" data-p="Steady" type="button">Steady</button>
+      </div>
+      <input id="rn-more" class="m-input" type="text" maxlength="140" autocomplete="off" placeholder="anything else about him" />
+      <div class="btn-row"><button id="rn-save" class="m-btn" type="button">[ KEEP ]</button></div>
+    </section>
+
     <section id="quickadd-overlay" class="overlay" aria-label="Orv Quick-Add">
       <button class="ov-back" id="qa-back" type="button">[ &lt; ]</button>
       <h2 class="ov-title">Orv · Inkling</h2>
@@ -1140,7 +1187,14 @@
       }
     }
 
+    function renderPurseIcons() {
+      drawPixelArt(document.getElementById("ico-spark"), [".....", "..G..", ".GGG.", "..G..", "....."], { G: "#FFA512" }, 2);
+      const ink = state.dark ? "#FFFFFF" : "#000000";
+      drawPixelArt(document.getElementById("ico-block"), [".....", ".III.", ".I.I.", ".III.", "....."], { I: ink }, 2);
+    }
+
     function renderAllIcons() {
+      renderPurseIcons();
       const ink = state.dark ? "#FFFFFF" : "#000000";
       // Icon 1: Star Wars Lightsaber / Star (9x9 @ 2px = 18x18)
       drawPixelArt(document.getElementById("ico-starwars"), [
@@ -1253,6 +1307,10 @@
       lastRunnerTap: 0,
       runnerHoldTimer: null,
       anchors: {},          // where each tile lives: "world:q,r" -> [x, y above the field's top]
+      sceneLines: false,    // the scene at NOW is selected: its verbs are drawn
+      runnerPos: null,      // where the Runner was put down: [left, top], or null for his corner
+      passDy: 0,            // the NOW scene lifted by the hand, on its way to being passed off
+      burst: null,          // gold pixels flying from a scene passed off
       lastDrop: null
     };
 
@@ -1276,7 +1334,8 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           done: Array.from(state.done),
           coords,
-          anchors: state.anchors
+          anchors: state.anchors,
+          runnerPos: state.runnerPos
         }));
       } catch (_) {}
     }
@@ -1288,6 +1347,7 @@
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed.done)) state.done = new Set(parsed.done);
         if (parsed.anchors && typeof parsed.anchors === "object") state.anchors = parsed.anchors;
+        if (Array.isArray(parsed.runnerPos)) state.runnerPos = parsed.runnerPos;
         if (parsed.coords) {
           for (const [wid, map] of Object.entries(parsed.coords)) {
             if (!worldsData[wid]) continue;
@@ -1559,6 +1619,10 @@
 
     // Where the runner stands: the lower right, or (globe pulled up) high on the right.
     function runnerRect() {
+      if (state.runnerPos) {
+        const [x, y] = state.runnerPos;
+        return [Math.max(0, x - 6), Math.max(0, y - 6), Math.min(W, x + 70), Math.min(H, y + 94)];
+      }
       return state.pulledUp ? [W - 84, 40, W, 140] : [W - 88, H - 144, W, H];
     }
 
@@ -1823,7 +1887,7 @@
     function boardKey() {
       const sc = getScene();
       const ids = boardIds();
-      return [state.worldId, state.pulledUp ? "all" : sc.slice, H, state.pulledUp ? 1 : 0, fontsTick, state.lastDrop || "",
+      return [state.worldId, state.pulledUp ? "all" : sc.slice, H, state.pulledUp ? 1 : 0, fontsTick, state.lastDrop || "", runnerRect().join(","),
         ids.map(id => { const m = getMeme(id); return `${id}:${m.q},${m.r}`; }).join(";"),
         JSON.stringify(state.anchors[state.worldId] || {})].join("|");
     }
@@ -1940,6 +2004,7 @@
         state.lastDrop = m.q + "," + m.r;
       }
       playTick("lock");
+      earn(1, 0, "placed a word");
       saveState();
       renderWords();
       renderSVG();
@@ -2034,11 +2099,10 @@
         for (const [x, y] of latticePoints(met)) geoCtx.fillRect(Math.round(x), Math.round(y), 1, 1);
       }
 
-      // ALWAYS: the faint outline of the structure, only around the words. A tile in the scene at NOW
-      // is a shade stronger. (The outline is the tile's shape: a hexagonal prism.)
+      // The boxes' outlines are drawn only with the geometry key on; the board itself is naked words.
       layoutBoard();
       const scNow = getScene();
-      for (const t of board.tiles) {
+      if (state.showGeometry) for (const t of board.tiles) {
         if (!t.cur) continue;
         const s = t.cur.shape, h = s.hF;
         const lit = [...t.faces.person, ...t.faces.thing, ...t.faces.place].some(m => scNow.members.includes(m.id));
@@ -2261,17 +2325,40 @@
       if (window.__mythdisk) window.__mythdisk.grid = { occ, cols, rows, oy, RX, RY, ownerOf };
       const verbs = [];
       const count = new Map();
-      const links = (sc.links || []).filter(([a, , b]) => {
+      // Lines only on selection: a selected scene shows its own verbs; a selected meme shows every verb it
+      // takes part in, across the scenes on the board.
+      let pool = [];
+      if (state.selectedMemeId) {
+        const seen = new Set();
+        const scenesOnBoard = getWorld().scenes.filter(s => state.pulledUp || s.slice === sc.slice);
+        for (const s of [sc].concat(scenesOnBoard)) for (const ln of (s.links || [])) {
+          if (ln[0] !== state.selectedMemeId && ln[2] !== state.selectedMemeId) continue;
+          const k = ln.join("|");
+          if (!seen.has(k)) { seen.add(k); pool.push(ln); }
+        }
+      } else if (state.sceneLines) pool = sc.links || [];
+      const links = pool.filter(([a, , b]) => {
         const ia = board.byId.get(a), ib = board.byId.get(b);
         return ia && ib && !ia.hidden && !ib.hidden;
       });
       // Every verb's word goes down first, on its box, so no line can take its place.
+      const wordPolys = [...board.byId.values()].filter(it => !it.hidden && it.quad).map(it => it.quad);
+      const labelPolys = [];
       const placedLabels = links.map(([a, verb]) => {
         const ia = board.byId.get(a);
-        const i = count.get(a) || 0; count.set(a, i + 1);
         const w = measureWord(verb, FONT_VERB, "verb-word").w;
-        const box = verbRect(ia, w, i);
+        let i = count.get(a) || 0, box = null;
+        for (; i < 8; i++) {
+          const r = verbRect(ia, w, i);
+          const p = rectPoly(r[0], r[1], r[2], r[3]);
+          if (r[0] < 2 || r[2] > W - 2 || r[1] < (state.pulledUp ? 104 : 240)) continue;
+          if (wordPolys.some(q => !polysApart(p, q, 2)) || labelPolys.some(q => !polysApart(p, q, 3)) || blocks.some(q => !polysApart(p, q, 2))) continue;
+          box = r; break;
+        }
+        count.set(a, i + 1);
+        if (!box) return null;                      // no clear place for this verb: it is not drawn rather than overlap
         const poly = rectPoly(box[0], box[1], box[2], box[3]);
+        labelPolys.push(poly);
         owners.push(poly);
         const own = owners.length;
         stamp(poly, own, 2);
@@ -2281,6 +2368,8 @@
         stamp(rectPoly(mx - 0.5, box[3], mx + 0.5, top), -1, 2);
         return { box, own, leg, poly };
       });
+      // verbs with no clear place are left out together with their line
+      for (let i = links.length - 1; i >= 0; i--) if (!placedLabels[i]) { links.splice(i, 1); placedLabels.splice(i, 1); }
       // Then the lines, shortest first, each from its verb to the one acted on.
       const order = links.map((ln, i) => {
         const ib = board.byId.get(ln[2]);
@@ -2329,7 +2418,7 @@
       const edge = state.dark ? "#4a4a4a" : "#b4b4b4";
       const pt = p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
       const holding = state.drag && state.drag.type === "meme" && state.drag.moved;
-      const settled = state.isLocked && Math.abs(state.wheelAngle) < 0.002 && !holding;
+      const settled = state.isLocked && Math.abs(state.wheelAngle) < 0.002 && !holding && (state.sceneLines || !!state.selectedMemeId);
 
       layoutBoard();
       // The scenes ride a circle bigger than the glass: a few in view, the rest round the back of time.
@@ -2343,7 +2432,8 @@
         if (p.z <= 0.03 || p.x < -40 || p.x > W + 40) return;
         const k = p.z / COS_T;
         const s = 7 + 15 * Math.pow(k, 6);
-        cubes.push({ sc, idx, lon, p, k, s, geom: cubeGeom(sc, p.x, p.y, s) });
+        const lift = idx === state.activeIdx ? state.passDy : 0;     // the hand lifting NOW upward
+        cubes.push({ sc, idx, lon, p, k, s, geom: cubeGeom(sc, p.x, p.y + lift, s) });
       });
       cubes.sort((a, b) => a.k - b.k);
 
@@ -2359,7 +2449,7 @@
       const lineGroup = svgNode("g");
       svgEl.appendChild(lineGroup);
       if (settled) {
-        const key = [board.nowKey, H, state.pulledUp ? 1 : 0, total].join("#");
+        const key = [board.nowKey, H, state.pulledUp ? 1 : 0, total, state.sceneLines ? 1 : 0, state.selectedMemeId || ""].join("#");
         if (routeCache.key !== key) {
           const topClip = state.pulledUp ? 104 : 240;
           const blocks = [rectPoly(0, 0, W, topClip), rectPoly(0, 0, 3, H), rectPoly(W - 3, 0, W, H), rectPoly(0, H - 3, W, H)];
@@ -2431,6 +2521,19 @@
           x: Math.round(state.spark.x - 4), y: Math.round(state.spark.y - 4), width: 8, height: 8, fill: COLORS.gold
         }));
       }
+      // a scene passed off: gold pixels burst from where it left
+      if (state.burst) {
+        const t = Math.min(1, (performance.now() - state.burst.t0) / 700);
+        for (let i = 0; i < 18; i++) {
+          const a = (i / 18) * TAU + (i % 3) * 0.2;
+          const r = 8 + t * (40 + (i % 4) * 12);
+          const sz = Math.max(1, Math.round(5 * (1 - t)));
+          svgEl.appendChild(svgNode("rect", {
+            x: Math.round(state.burst.x + Math.cos(a) * r - sz / 2), y: Math.round(state.burst.y + Math.sin(a) * r * 0.8 - sz / 2 - t * 30),
+            width: sz, height: sz, fill: COLORS.gold, opacity: (1 - t).toFixed(2)
+          }));
+        }
+      }
     }
 
     function onSceneLocked() {
@@ -2442,6 +2545,45 @@
       renderHeader();
       renderWords();
       renderSVG();
+    }
+
+    // THE PURSE (economy.js): a spark for anything you do; blocks and sparks for a task passed off.
+    function earn(sparks, blocks, why) {
+      if (window.MMEconomy) window.MMEconomy.earn(sparks, blocks || 0, why || "");
+      renderPurse();
+    }
+    function renderPurse() {
+      const v = window.MMEconomy ? window.MMEconomy.get() : { sparks: 0, blocks: 0 };
+      document.getElementById("purse-sparks").textContent = v.sparks;
+      document.getElementById("purse-blocks").textContent = v.blocks;
+    }
+    if (window.MMEconomy) window.MMEconomy.onChange(() => renderPurse());
+
+    // PASS OFF: lift the scene at NOW upward and let go — it flies up, bursts gold, and the next scene comes round.
+    function passOff() {
+      const sc = getScene();
+      const key = `${state.worldId}:${sc.id}`;
+      const { cx, nowY } = getMetrics();
+      const y0 = nowY + state.passDy;
+      const t0 = performance.now();
+      const fly = () => {
+        const t = Math.min(1, (performance.now() - t0) / 380);
+        state.passDy = (y0 - nowY) - t * t * 260;
+        renderSVG();
+        if (t < 1) { requestAnimationFrame(fly); return; }
+        state.passDy = 0;
+        state.burst = { x: cx, y: nowY - 60, t0: performance.now() };
+        if (!state.done.has(key)) state.done.add(key);
+        playTick("gold");
+        earn(5, 3, "passed off " + sc.id);
+        saveState();
+        renderHeader();
+        const total = getWorld().scenes.length;
+        setTimeout(() => glideToScene((state.activeIdx + 1) % total), 120);
+        const fade = () => { renderSVG(); if (state.burst && performance.now() - state.burst.t0 < 720) requestAnimationFrame(fade); else { state.burst = null; renderSVG(); } };
+        requestAnimationFrame(fade);
+      };
+      requestAnimationFrame(fly);
     }
 
     function toggleSceneGold(sceneId) {
@@ -2554,9 +2696,10 @@
         return;
       }
 
-      // Tap empty ground clears meme selection
-      if (state.selectedMemeId) {
+      // Tap empty ground clears every selection
+      if (state.selectedMemeId || state.sceneLines) {
         state.selectedMemeId = null;
+        state.sceneLines = false;
         playTick("detent");
         renderWords();
         renderSVG();
@@ -2592,8 +2735,20 @@
       if (!state.drag) return;
 
       if (state.drag.type === "wheel") {
+        const dyw = pt.y - state.drag.startY, dxw = pt.x - state.drag.startX;
+        if (state.drag.passing) {
+          state.passDy = Math.min(0, dyw);
+          renderSVG();
+          return;
+        }
         if (!state.drag.moved) {
-          if (Math.hypot(pt.x - state.drag.startX, pt.y - state.drag.startY) < 6) return;
+          if (Math.hypot(dxw, dyw) < 6) return;
+          if (state.drag.tapNow && dyw < 0 && Math.abs(dyw) > Math.abs(dxw) * 1.3) {
+            state.drag.passing = true;             // the hand is lifting the scene, not turning time
+            state.passDy = dyw;
+            renderSVG();
+            return;
+          }
           state.drag.moved = true;
           state.isLocked = false;
           renderWords();
@@ -2612,18 +2767,15 @@
         const d = state.drag;
         d.dx = pt.x - d.startX;
         d.dy = pt.y - d.startY;
-        if (!d.axis && Math.hypot(d.dx, d.dy) > 10) {
-          d.moved = true;
-          d.axis = Math.abs(d.dy) >= Math.abs(d.dx) ? "y" : "x";
-        }
-        if (d.axis === "y") {
-          // He slides with the finger, staying on the right edge.
-          const lo = state.pulledUp ? 0 : -(H - 200), hi = state.pulledUp ? H - 200 : 0;
-          runnerDock.style.translate = `0 ${Math.round(Math.max(lo, Math.min(hi, d.dy)))}px`;
-        } else if (d.axis === "x" && d.dx < -40 && !qaOverlay.classList.contains("open")) {
-          d.axis = "done";
-          playTick("detent");
-          openQuickAdd();
+        if (!d.moved && Math.hypot(d.dx, d.dy) > 8) d.moved = true;
+        if (d.moved) {
+          // He slides with the finger, anywhere on the glass.
+          const r = runnerDock.getBoundingClientRect(), pr = phoneEl.getBoundingClientRect();
+          const s = pr.width / W;
+          const left0 = d.left0 ?? (d.left0 = (r.left - pr.left) / s), top0 = d.top0 ?? (d.top0 = (r.top - pr.top) / s);
+          const nx = Math.max(-8, Math.min(W - 56, left0 + d.dx)), ny = Math.max(0, Math.min(H - 88, top0 + d.dy));
+          runnerDock.style.translate = `${Math.round(nx - left0)}px ${Math.round(ny - top0)}px`;
+          d.nx = nx; d.ny = ny;
         }
         return;
       }
@@ -2653,29 +2805,47 @@
       state.drag = null;
 
       if (d.type === "wheel") {
+        if (d.passing) {
+          if (state.passDy < -60) passOff();
+          else { state.passDy = 0; renderSVG(); }
+          return;
+        }
         if (!d.moved && d.tapIdx != null) {
-          const sc = getWorld().scenes[d.tapIdx];
-          if (d.tapNow) toggleSceneGold(sc.id);
-          else glideToScene(d.tapIdx);
+          if (d.tapNow) {
+            state.sceneLines = !state.sceneLines;
+            state.selectedMemeId = null;
+            playTick("detent");
+            renderWords();
+            renderSVG();
+          } else {
+            glideToScene(d.tapIdx);
+            state.sceneLines = true;
+          }
+          earn(1, 0, "scene");
+        } else if (d.moved) {
+          earn(1, 0, "turned time");
         }
         return;
       }
 
       if (d.type === "runner") {
         runnerDock.style.translate = "";
-        if (d.axis === "y") {
-          if (!state.pulledUp && d.dy < -45) setPulledUp(true);
-          else if (state.pulledUp && d.dy > 45) setPulledUp(false);
-        } else if (!d.moved) {
-          if (qaOverlay.classList.contains("open")) {
-            playTick("lock");
-            closeQuickAdd();
-            openStudio();
-          } else {
-            playTick("detent");
-            openQuickAdd();
-          }
+        if (!d.moved) { playTick("detent"); openRunnerPanel(); return; }    // a tap: name him, give him a nature
+        if (d.nx < 24) {                                    // put down at the left edge: the chat
+          playTick("detent");
+          openChat();
+          earn(1, 0, "chat");
+          return;
         }
+        if (!state.pulledUp && d.dy < -200) { state.runnerPos = null; setPulledUp(true); earn(1, 0, "whole globe"); saveState(); return; }
+        if (state.pulledUp && d.dy > 200) { state.runnerPos = null; setPulledUp(false); earn(1, 0, "board"); saveState(); return; }
+        state.runnerPos = [Math.round(d.nx), Math.round(d.ny)];   // anywhere else: he stays where he was put
+        placeRunner();
+        playTick("lock");
+        earn(1, 0, "moved the runner");
+        saveState();
+        renderWords();
+        renderSVG();
         return;
       }
 
@@ -2683,7 +2853,9 @@
         const m = getMeme(d.id);
         if (!m) return;
         state.selectedMemeId = state.selectedMemeId === m.id ? null : m.id;
+        state.sceneLines = false;
         playTick("detent");
+        earn(1, 0, "meme");
         if (state.selectedMemeId) triggerExtend(m);
         renderWords();
         renderSVG();
@@ -2707,6 +2879,77 @@
         renderWords();
       }
     }
+
+    function placeRunner() {
+      if (state.runnerPos) {
+        runnerDock.style.left = state.runnerPos[0] + "px";
+        runnerDock.style.top = state.runnerPos[1] + "px";
+        runnerDock.style.right = "auto";
+        runnerDock.style.bottom = "auto";
+      } else {
+        runnerDock.style.left = runnerDock.style.top = runnerDock.style.right = runnerDock.style.bottom = "";
+      }
+    }
+
+    const EMBEDDED = window.parent !== window;
+    function tellShell(msg) { if (EMBEDDED) { try { window.parent.postMessage(msg, location.origin); } catch (_) {} } }
+    function openChat() {
+      if (EMBEDDED) tellShell({ mm: "open-chat" });
+      else openQuickAdd();
+    }
+
+    // THE RUNNER'S NAME AND NATURE (also set in the intro).
+    const runnerOverlay = document.getElementById("runner-overlay");
+    const rnName = document.getElementById("rn-name"), rnMore = document.getElementById("rn-more"), rnKinds = document.getElementById("rn-kinds");
+    let rnPick = "";
+    function openRunnerPanel() {
+      const me = window.MMRunner ? window.MMRunner.get() : { name: "Runner", personality: "" };
+      rnName.value = me.name || "Runner";
+      const parts = (me.personality || "").split(" · ");
+      rnPick = ["Blunt", "Gentle", "Wry", "Fierce", "Dreamy", "Steady"].includes(parts[0]) ? parts[0] : "";
+      rnMore.value = rnPick ? parts.slice(1).join(" · ") : (me.personality || "");
+      rnKinds.querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.p === rnPick));
+      runnerOverlay.classList.add("open");
+    }
+    rnKinds.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+      ensureAudio(); playTick("detent");
+      rnPick = rnPick === b.dataset.p ? "" : b.dataset.p;
+      rnKinds.querySelectorAll("button").forEach(x => x.classList.toggle("active", x.dataset.p === rnPick));
+    }));
+    document.getElementById("rn-back").addEventListener("click", () => { ensureAudio(); playTick("detent"); runnerOverlay.classList.remove("open"); });
+    document.getElementById("rn-save").addEventListener("click", () => {
+      ensureAudio(); playTick("lock");
+      const nature = [rnPick, rnMore.value.trim()].filter(Boolean).join(" · ");
+      if (window.MMRunner) window.MMRunner.set({ name: rnName.value.trim() || "Runner", personality: nature });
+      earn(1, 0, "named the runner");
+      runnerOverlay.classList.remove("open");
+    });
+
+    function setTheme(dark, tell) {
+      state.dark = dark;
+      document.documentElement.classList.toggle("dark", state.dark);
+      renderAllIcons();
+      renderSVG();
+      if (tell) tellShell({ mm: "theme", dark: state.dark });
+    }
+
+    // Messages from the shell: its theme, and words the chat hands to the story.
+    window.addEventListener("message", (e) => {
+      if (e.origin !== location.origin || !e.data || typeof e.data.mm !== "string") return;
+      if (e.data.mm === "theme") setTheme(!!e.data.dark, false);
+      if (e.data.mm === "socket" && ["person", "place", "thing"].includes(e.data.kind) && e.data.name) {
+        const w = getWorld(), sc = getScene();
+        const id = "u_" + Date.now().toString(36);
+        const k = freshKey();
+        const m = { id, kind: e.data.kind, name: String(e.data.name).slice(0, 40), q: k[0], r: k[1], align: "fromLeft", extendChars: 1 };
+        w.memes.push(m);
+        sc.members.push(id);
+        initWordElements();
+        triggerExtend(m);
+        earn(2, 0, "socketed " + m.name);
+        saveState(); renderHeader(); renderWords(); renderSVG();
+      }
+    });
 
     function setPulledUp(flag) {
       state.pulledUp = flag;
@@ -2757,11 +3000,9 @@
     themeBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       ensureAudio();
-      state.dark = !state.dark;
-      document.documentElement.classList.toggle("dark", state.dark);
       playTick("detent");
-      renderAllIcons();
-      renderSVG();
+      setTheme(!state.dark, true);
+      earn(1, 0, "theme");
     });
 
     geoToggleBtn.addEventListener("click", (e) => {
@@ -2838,6 +3079,7 @@
       }
 
       qaInput.value = "";
+      earn(2, 0, "socket");
       saveState();
       renderHeader();
       renderWords();
@@ -3159,6 +3401,9 @@
       renderAllIcons();
       initPaletteRail();
       loadWorld("starwars");
+      placeRunner();
+      renderPurse();
+      if (EMBEDDED) tellShell({ mm: "theme", dark: state.dark });
       // Measure again once the pixel face has truly arrived, so every parallelogram is exact.
       if (document.fonts && document.fonts.load) {
         Promise.all([document.fonts.load('700 16px "Silkscreen"'), document.fonts.ready])
