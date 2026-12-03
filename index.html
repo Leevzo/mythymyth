@@ -69,27 +69,24 @@
       color: var(--paper);
     }
 
-    /* STRICT 390x844 iPHONE FRAME (centered on desktop, edge-to-edge on mobile) */
+    /* ONE STAGE, ONE COORDINATE SPACE.
+       The stage is always 390 logical px wide. Its height follows the screen.
+       It is scaled as one piece, so the canvas, the SVG and the words can never drift apart. */
     #phone {
-      position: relative;
+      position: fixed;
+      left: 50%;
+      top: 50%;
       width: 390px;
       height: 844px;
-      max-width: 100vw;
-      max-height: 100vh;
+      transform: translate(-50%, -50%) scale(var(--s, 1));
       background: var(--paper);
       color: var(--ink);
       overflow: hidden;
       touch-action: none;
     }
 
-    @media (max-width: 430px) and (max-height: 932px) {
-      html, body {
-        background: var(--paper);
-      }
-      #phone {
-        width: 100vw;
-        height: 100vh;
-      }
+    body.fill {
+      background: var(--paper);
     }
 
     /* ==========================================================================
@@ -714,6 +711,7 @@
           <div id="editor-mode-bar">
             <button id="ed-2d-btn" class="m-btn active" type="button">2D</button>
             <button id="ed-3d-btn" class="m-btn" type="button">3D</button>
+            <button id="ed-tinker-btn" class="m-btn" type="button">&rarr; Tinker</button>
           </div>
           <canvas id="editor-canvas" width="280" height="320"></canvas>
         </div>
@@ -729,7 +727,7 @@
        1. CONSTANTS, GEOMETRY & THE 23 PALETTE
        ======================================================================== */
     const W = 390;
-    const H = 844;
+    let H = 844; // follows the screen; see fitStage()
     const SQRT3 = Math.sqrt(3);
     const TAU = Math.PI * 2;
     const STORAGE_KEY = "mythdisk_system1_v1";
@@ -1225,7 +1223,6 @@
     };
 
     const memeEls = new Map();
-    const wordBoxes = new Map(); // id -> { cx, cy, x, y, l, t, r, b }
 
     function getWorld() { return worldsData[state.worldId]; }
     function getScene(idx = state.activeIdx) {
@@ -1313,27 +1310,80 @@
     const palRail = document.getElementById("palette-rail");
 
     /* ========================================================================
-       8. FIXED ISOMETRIC HEX LATTICE & GLOBE METRICS
+       8. ONE GLOBE, ONE PROJECTION
+       Everything below the prose is drawn through project(): the equator,
+       the scene cubes, their numbers, the NOW window, the globe's dots.
+       THE EQUATOR IS TIME. Longitude 0 faces you: that is NOW. The past turns
+       away to the left; the future comes round from the right. A scene behind
+       the globe is not yet, or long gone.
        ======================================================================== */
+    const TILT = 0.30;                        // we stand a little below the equator plane
+    const COS_T = Math.sqrt(1 - TILT * TILT);
+    const LABEL_LAT = 0.25;                   // scene numbers ride one parallel north of the equator
+
+    function fitStage() {
+      const vw = window.innerWidth, vh = window.innerHeight;
+      let s, h;
+      if (vw <= 560) {                        // a phone: fill the glass edge to edge
+        s = vw / W;
+        h = Math.round(vh / s);
+        document.body.classList.add("fill");
+      } else {                                // a desk: a 390×844 phone, centred
+        h = 844;
+        s = Math.min(1, (vh - 16) / 844);
+        document.body.classList.remove("fill");
+      }
+      H = Math.max(560, h);
+      phoneEl.style.height = H + "px";
+      phoneEl.style.setProperty("--s", String(s));
+      geoCanvas.width = W;
+      geoCanvas.height = H;
+      svgEl.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    }
+
     function getMetrics() {
-      const cy = state.pulledUp ? 545 : 675;
-      const hexCy = state.pulledUp ? 455 : 585;
-      return { cx: 195, cy, R: 390, hexCx: 195, hexCy, S: 44 };
+      const nowY = state.pulledUp ? 160 : 296;
+      const R = 168;
+      const eqY = nowY + R * TILT;            // both horizons sit on this line
+      const fieldTop = eqY + 26;
+      const fieldBot = H - 14;
+      const fieldH = Math.max(160, fieldBot - fieldTop);
+      // The lattice is address only. It must keep every hex the hand can drop on inside the glass,
+      // so it is sized to the field, never to the words; the words shorten to fit it instead.
+      const S = Math.max(36, Math.min(50, fieldH / 9.5));
+      return { cx: W / 2, nowY, R, eqY, fieldTop, fieldBot, hexCx: W / 2, hexCy: fieldTop + fieldH * 0.5, S };
+    }
+
+    function project(lon, lat, m) {
+      const X = Math.cos(lat) * Math.sin(lon);
+      const Y = Math.sin(lat);
+      const Z = Math.cos(lat) * Math.cos(lon);
+      return {
+        x: m.cx + m.R * X,
+        y: m.eqY - m.R * (Y * COS_T + Z * TILT),
+        z: Z * COS_T - Y * TILT               // > 0 faces you
+      };
+    }
+
+    function sceneStep() { return TAU / Math.max(12, getWorld().scenes.length); }
+
+    // The longitude under a screen x on the near half of the equator: the hand grabs the globe itself.
+    function lonAtX(x, m) {
+      return Math.asin(Math.max(-0.995, Math.min(0.995, (x - m.cx) / m.R)));
     }
 
     function hexToScreen(q, r) {
       const { hexCx, hexCy, S } = getMetrics();
-      const x = hexCx + S * (SQRT3 / 2) * (q - r);
-      const y = hexCy + S * 0.5 * (q + r);
-      return { x, y };
+      return { x: hexCx + S * (SQRT3 / 2) * (q - r), y: hexCy + S * 0.5 * (q + r) };
     }
 
     function screenToHex(sx, sy) {
+      const m = getMetrics();
       let bestQ = 0, bestR = 0, bestD = Infinity;
-      for (let q = -3; q <= 3; q++) {
-        for (let r = -3; r <= 3; r++) {
+      for (let q = -5; q <= 5; q++) {
+        for (let r = -5; r <= 5; r++) {
           const p = hexToScreen(q, r);
-          if (p.x < 24 || p.x > W - 24 || p.y < 320 || p.y > H - 24) continue;
+          if (p.x < 24 || p.x > W - 24 || p.y < m.fieldTop + 20 || p.y > m.fieldBot) continue;
           const d = Math.hypot(p.x - sx, p.y - sy);
           if (d < bestD) { bestD = d; bestQ = q; bestR = r; }
         }
@@ -1381,53 +1431,203 @@
     });
 
     /* ========================================================================
-       10. WORD RENDERER: STRICT 3-FACE SEPARATION & REVERSE-SIZE SHORTENING
+       10. WORDS ON THEIR FACES — NO OVERLAP, BY CONSTRUCTION
+       A word is a parallelogram: its measured box pushed through the very
+       matrix CSS draws it with. To place a word we try, in order: the gentler
+       short forms (SPEC §4), then a smaller size, then the nearest free hex.
+       It lands only where its parallelogram clears every other word, the
+       frame and the runner by GAP. Nothing is shoved after the fact.
        ======================================================================== */
-    function shortenName(name, step) {
-      if (step <= 0) return name;
+    const GAP = 3;          // the least air between anything and anything
+    const CHANNEL = 9;      // between two words: room for a thread to pass with air on both sides
+    const C30 = SQRT3 / 2;
+    const FACE = {
+      // person: the left wall. baseline runs down-right into the seam, letters stand up.
+      person: { matrix: `matrix(${C30}, 0.5, 0, 1, 0, 0)`,          origin: "100% 100%", shift: "translate(-100%, -100%)" },
+      // place: the right wall. baseline rises away from the seam, letters stand up.
+      place:  { matrix: `matrix(${C30}, -0.5, 0, 1, 0, 0)`,         origin: "0% 100%",   shift: "translate(0%, -100%)" },
+      // thing: the lid, lying on top of the left wall (fromLeft) or the right wall (fromRight).
+      lidL:   { matrix: `matrix(${C30}, 0.5, ${-C30}, 0.5, 0, 0)`,  origin: "100% 100%", shift: "translate(-100%, -100%)" },
+      lidR:   { matrix: `matrix(${C30}, -0.5, ${C30}, 0.5, 0, 0)`,  origin: "0% 100%",   shift: "translate(0%, -100%)" }
+    };
+    function faceOf(m) { return m.kind === "thing" ? (m.align === "fromRight" ? "lidR" : "lidL") : m.kind; }
+
+    // The exact screen parallelogram of a w×h word box whose origin corner sits at (ax, ay).
+    function faceQuad(face, ax, ay, w, h) {
+      if (face === "person") return [[ax, ay], [ax - C30 * w, ay - 0.5 * w], [ax - C30 * w, ay - 0.5 * w - h], [ax, ay - h]];
+      if (face === "place")  return [[ax, ay], [ax + C30 * w, ay - 0.5 * w], [ax + C30 * w, ay - 0.5 * w - h], [ax, ay - h]];
+      if (face === "lidL")   return [[ax, ay], [ax - C30 * w, ay - 0.5 * w], [ax - C30 * w + C30 * h, ay - 0.5 * (w + h)], [ax + C30 * h, ay - 0.5 * h]];
+      return [[ax, ay], [ax + C30 * w, ay - 0.5 * w], [ax + C30 * w - C30 * h, ay - 0.5 * (w + h)], [ax - C30 * h, ay - 0.5 * h]];
+    }
+
+    function rectPoly(x0, y0, x1, y1) { return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; }
+
+    // Separating-axis test: true when two convex polygons stand at least `gap` apart.
+    function polysApart(A, B, gap) {
+      for (const P of [A, B]) {
+        for (let i = 0; i < P.length; i++) {
+          const p = P[i], q = P[(i + 1) % P.length];
+          let nx = q[1] - p[1], ny = p[0] - q[0];
+          const len = Math.hypot(nx, ny) || 1;
+          nx /= len; ny /= len;
+          let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+          for (const v of A) { const d = v[0] * nx + v[1] * ny; if (d < a0) a0 = d; if (d > a1) a1 = d; }
+          for (const v of B) { const d = v[0] * nx + v[1] * ny; if (d < b0) b0 = d; if (d > b1) b1 = d; }
+          if (a1 + gap <= b0 || b1 + gap <= a0) return true;
+        }
+      }
+      return false;
+    }
+
+    function pointInConvex(pt, P) {
+      let sign = 0;
+      for (let i = 0; i < P.length; i++) {
+        const a = P[i], b = P[(i + 1) % P.length];
+        const cr = (b[0] - a[0]) * (pt[1] - a[1]) - (b[1] - a[1]) * (pt[0] - a[0]);
+        if (cr !== 0) { if (sign === 0) sign = Math.sign(cr); else if (Math.sign(cr) !== sign) return false; }
+      }
+      return true;
+    }
+
+    // SPEC §4 ladder, gentlest first. Never chopped mid-letter: whole word, then speedwriting, then the monogram.
+    function speedwrite(word) { return word[0] + word.slice(1).replace(/[aeiouyAEIOUY]/g, ""); }
+    function nameForms(name) {
       const parts = name.trim().split(/\s+/);
-      if (step === 1) return parts[0];
-      if (step === 2) {
-        const sw = parts.map(p => p[0] + p.slice(1).replace(/[aeiouyAEIOUY]/g, "")).join("");
-        return sw.length < name.length ? sw : parts[0].slice(0, 5);
+      const out = [name];
+      if (parts.length > 1) out.push(parts[0]);
+      out.push(speedwrite(parts[0]));
+      const marks = name.split(/[\s-]+/).filter(Boolean).map(p => p[0].toUpperCase()).join("");
+      out.push(marks.length > 1 ? marks : name[0].toUpperCase());
+      return [...new Set(out.filter(s => s && s.length))];
+    }
+
+    // Exact widths from the page's own text engine (letter-spacing, padding and all), cached.
+    let fontsTick = 0;
+    const sizeCache = new Map();
+    const measureEl = document.createElement("div");
+    measureEl.className = "meme-word";
+    measureEl.style.cssText = "visibility:hidden;pointer-events:none;transform:none;left:-4000px;top:0;";
+    phoneEl.appendChild(measureEl);
+    function measureWord(text, font) {
+      const key = font + "|" + text;
+      let v = sizeCache.get(key);
+      if (!v) {
+        measureEl.style.fontSize = font + "px";
+        measureEl.textContent = text;
+        v = { w: measureEl.offsetWidth, h: measureEl.offsetHeight };
+        sizeCache.set(key, v);
       }
-      if (step === 3) {
-        return parts.length > 1
-          ? parts.map(p => p[0]).join("").toUpperCase()
-          : name.slice(0, 3).toUpperCase();
+      return v;
+    }
+
+    // Home first, then outward ring by ring.
+    const HEX_RINGS = (() => {
+      const out = [];
+      for (let dq = -4; dq <= 4; dq++) {
+        for (let dr = -4; dr <= 4; dr++) {
+          out.push({ dq, dr, d: Math.hypot(C30 * (dq - dr), 0.5 * (dq + dr)) });
+        }
       }
-      return name.slice(0, 2).toUpperCase();
+      return out.sort((a, b) => a.d - b.d).slice(0, 37);
+    })();
+
+    function quadFits(quad, met, placed, obstacles) {
+      for (const [x, y] of quad) {
+        if (x < 10 || x > W - 10 || y < met.fieldTop || y > met.fieldBot) return false;
+      }
+      for (const o of obstacles) if (!polysApart(quad, o, GAP)) return false;
+      for (const p of placed) if (!polysApart(quad, p, CHANNEL)) return false;
+      return true;
     }
 
-    function getMemeMatrix(m) {
-      if (m.kind === "person") return "matrix(0.866025, 0.5, 0, 1, 0, 0)";
-      if (m.kind === "place")  return "matrix(0.866025, -0.5, 0, 1, 0, 0)";
-      if (m.align === "fromRight") return "matrix(0.866025, -0.5, 0.866025, 0.5, 0, 0)";
-      return "matrix(0.866025, 0.5, -0.866025, 0.5, 0, 0)";
+    let wordLayout = { key: "", byId: new Map() };
+
+    function wordLayoutKey() {
+      const w = getWorld();
+      const sc = getScene();
+      const dragId = state.drag && state.drag.type === "meme" && state.drag.moved ? state.drag.id : "";
+      return [state.worldId, sc.id, sc.members.join(","), state.selectedMemeId || "", dragId, H,
+        state.pulledUp ? 1 : 0, fontsTick, w.memes.map(m => `${m.id}:${m.q},${m.r},${m.align || ""}`).join(";")].join("|");
     }
 
-    function rectsOverlap(a, b, pad = 4) {
-      return !(a.r + pad < b.l || a.l - pad > b.r || a.b + pad < b.t || a.t - pad > b.b);
-    }
+    function layoutWords() {
+      const key = wordLayoutKey();
+      if (key === wordLayout.key) return wordLayout;
 
-    function computeClampedBox(m, rawX, rawY, font, text) {
-      // Silkscreen advance is ~0.8em. The 30° shear adds w/2 of vertical reach.
-      const w = Math.max(18, text.length * font * 0.8 + 8);
-      const shearH = w * 0.5;
-      const h = font * 1.15 + shearH;
-      let x = rawX, y = rawY;
-      let l = m.kind === "person" ? x - w * 0.866 : m.kind === "place" ? x : x - w * 0.433;
-      let r = l + w * 0.866;
+      const met = getMetrics();
+      const w = getWorld();
+      const sc = getScene();
+      const dragId = state.drag && state.drag.type === "meme" && state.drag.moved ? state.drag.id : null;
+      const kindRank = { person: 0, place: 1, thing: 2 };
+      const BIG = [18, 15, 12];
+      const SMALL = [13, 11];
 
-      if (l < 16) { const s = 16 - l; x += s; l += s; r += s; }
-      if (r > 374) { const s = r - 374; x -= s; l -= s; r -= s; }
+      const items = w.memes.map(m => {
+        const memberAt = sc.members.indexOf(m.id);
+        const home = hexToScreen(m.q, m.r);
+        return {
+          m,
+          big: memberAt >= 0 || state.selectedMemeId === m.id || dragId === m.id,
+          memberAt,
+          rank: dragId === m.id ? 0 : state.selectedMemeId === m.id ? 1 : memberAt >= 0 ? 2 : 3,
+          homeDist: Math.hypot(home.x - met.hexCx, home.y - met.hexCy)
+        };
+      });
+      items.sort((a, b) => a.rank - b.rank || a.memberAt - b.memberAt
+        || kindRank[a.m.kind] - kindRank[b.m.kind] || a.homeDist - b.homeDist);
+      const bigById = new Map(items.map(it => [it.m.id, it.big]));
 
-      const minY = state.pulledUp ? 210 : 325;
-      let t = y - h;
-      if (t < minY) { const s = minY - t; y += s; t += s; }
-      if (y > 815) { const s = y - 815; y -= s; t -= s; }
+      const obstacles = state.pulledUp ? [] : [rectPoly(W - 84, H - 140, W, H)]; // runner + geometry key
+      const placed = [];
+      const byId = new Map();
 
-      return { x, y, l, t, r, b: y, cx: (l + r) * 0.5, cy: (t + y) * 0.5 };
+      // A lid sits on the walls that share its hex.
+      const wallHeightAt = (self, q, r) => {
+        let lift = 0;
+        for (const o of w.memes) {
+          if (o === self || o.kind === "thing") continue;
+          const got = byId.get(o.id);
+          if (got && !got.hidden) {
+            if (got.q === q && got.r === r) lift = Math.max(lift, got.h);
+          } else if (!got && o.q === q && o.r === r) {
+            lift = Math.max(lift, (bigById.get(o.id) ? BIG[0] : SMALL[0]) + 4);
+          }
+        }
+        return lift;
+      };
+
+      for (const it of items) {
+        const m = it.m;
+        const face = faceOf(m);
+        const ladder = it.big ? BIG : SMALL;
+        const forms = nameForms(m.name);
+        let found = null;
+        search:
+        for (const ring of HEX_RINGS) {
+          const q = m.q + ring.dq, r = m.r + ring.dr;
+          const p = hexToScreen(q, r);
+          if (p.x < 0 || p.x > W || p.y < met.fieldTop || p.y > met.fieldBot + 4) continue;
+          let ax = p.x, ay = p.y;
+          if (m.kind === "person") ax -= 2;
+          else if (m.kind === "place") ax += 2;
+          else { const lift = wallHeightAt(m, q, r); if (lift) ay -= lift + 5; }
+          for (const font of ladder) {
+            for (const text of forms) {
+              const sz = measureWord(text, font);
+              const quad = faceQuad(face, ax, ay, sz.w, sz.h);
+              if (quadFits(quad, met, placed, obstacles)) {
+                found = { id: m.id, kind: m.kind, face, q, r, ax, ay, w: sz.w, h: sz.h, font, text, quad, big: it.big };
+                break search;
+              }
+            }
+          }
+        }
+        if (found) { placed.push(found.quad); byId.set(m.id, found); }
+        else byId.set(m.id, { id: m.id, hidden: true });
+      }
+
+      wordLayout = { key, byId };
+      return wordLayout;
     }
 
     function triggerExtend(m) {
@@ -1459,69 +1659,28 @@
     }
 
     function renderWords() {
-      const w = getWorld();
-      const sc = getScene();
-      const { hexCx, hexCy } = getMetrics();
-      wordBoxes.clear();
-
-      const items = w.memes.map(m => {
-        const p = hexToScreen(m.q, m.r);
-        const isActive = state.isLocked && sc.members.includes(m.id);
-        const isSelected = state.selectedMemeId === m.id;
-        const isDragging = Boolean(state.drag && state.drag.type === "meme" && state.drag.id === m.id && state.drag.moved);
-        const dist = Math.hypot(p.x - hexCx, p.y - (hexCy + 45));
-        const prox = Math.max(0, 1 - dist / 220);
-
-        const font = (isActive || isSelected || isDragging)
-          ? Math.round(21 + prox * 8)
-          : Math.round(13 + prox * 4);
-
-        const oy = m.kind === "thing" ? p.y - Math.round(font * 0.85) : p.y;
-        return { m, rawX: p.x, rawY: oy, font, isActive, isSelected, isDragging, text: m.name, box: null };
-      });
-
-      // REVERSE-SIZE SHORTENING LAW: largest & active placed first; smaller colliding words shorten
-      items.sort((a, b) => {
-        if (a.isDragging !== b.isDragging) return a.isDragging ? -1 : 1;
-        if (a.isSelected !== b.isSelected) return a.isSelected ? -1 : 1;
-        if (a.isActive !== b.isActive) return a.isActive ? -1 : 1;
-        return b.font - a.font;
-      });
-
-      const placed = [];
-      for (const it of items) {
-        let step = 0;
-        let text = it.m.name;
-        let box = computeClampedBox(it.m, it.rawX, it.rawY, it.font, text);
-
-        if (!it.isDragging && !it.isSelected) {
-          while (step < 4 && placed.some(pb => rectsOverlap(box, pb, 4))) {
-            step++;
-            text = shortenName(it.m.name, step);
-            box = computeClampedBox(it.m, it.rawX, it.rawY, it.font, text);
-          }
-        }
-        it.text = text;
-        it.box = box;
-        placed.push(box);
-      }
-
-      for (const it of items) {
-        const el = memeEls.get(it.m.id);
+      const L = layoutWords();
+      // While time is moving the field steps back; the NOW constellation snaps in when the detent locks.
+      wordLayer.style.opacity = state.isLocked ? "1" : "0.32";
+      const dragId = state.drag && state.drag.type === "meme" && state.drag.moved ? state.drag.id : null;
+      for (const m of getWorld().memes) {
+        const el = memeEls.get(m.id);
         if (!el) continue;
-        const shown = it.text.slice(0, Math.max(1, it.m.extendChars || it.text.length));
+        const it = L.byId.get(m.id);
+        if (!it || it.hidden) { el.style.display = "none"; continue; }
+        el.style.display = "";
+        const n = Math.max(1, Math.min(it.text.length, m.extendChars || it.text.length));
+        const shown = it.text.slice(0, n);
         el.textContent = shown;
         el.dataset.text = shown;
         el.style.fontSize = it.font + "px";
-        el.classList.toggle("filled", it.isActive || it.isSelected || it.isDragging);
-        el.classList.toggle("dragging", it.isDragging);
-
-        const tx = it.m.kind === "person" ? "-100%" : it.m.kind === "place" ? "0%" : "-50%";
-        el.style.left = Math.round(it.box.x) + "px";
-        el.style.top = Math.round(it.box.y) + "px";
-        el.style.transformOrigin = it.m.kind === "person" ? "100% 100%" : it.m.kind === "place" ? "0% 100%" : "50% 100%";
-        el.style.transform = `translate(${tx}, -100%) ${getMemeMatrix(it.m)}`;
-        wordBoxes.set(it.m.id, it.box);
+        el.classList.toggle("filled", it.big);
+        el.classList.toggle("dragging", dragId === m.id);
+        const F = FACE[it.face];
+        el.style.left = Math.round(it.ax) + "px";
+        el.style.top = Math.round(it.ay) + "px";
+        el.style.transformOrigin = F.origin;
+        el.style.transform = `${F.shift} ${F.matrix}`;
       }
     }
 
@@ -1529,66 +1688,36 @@
        11. CANVAS LAYER: OUTER RADIAL HASHES + OPTIONAL GEOMETRY OVERLAY
        ======================================================================== */
     function drawGeoCanvas() {
-      const { cx, cy, R, S } = getMetrics();
+      const met = getMetrics();
+      const S = met.S;
       geoCtx.clearRect(0, 0, W, H);
       const faint = state.dark ? "#3a3a3a" : "#c6c6c6";
-      const ink = state.dark ? "#FFFFFF" : "#000000";
+      const total = getWorld().scenes.length;
+      const step = sceneStep();
+      // The globe's whole turn: continuous across detents, so nothing jumps when a scene locks.
+      const spin = state.wheelAngle - state.activeIdx * step;
+      const topClip = state.pulledUp ? 0 : 240;
 
-      // Equatorial timeline. Fixed in the world. The story moves through it.
-      // Canvas angles run clockwise from the right; -0.85π → -0.15π is the upper arc.
-      geoCtx.strokeStyle = ink;
-      geoCtx.lineWidth = 1;
-      geoCtx.beginPath();
-      geoCtx.arc(cx, cy, R, -Math.PI * 0.85, -Math.PI * 0.15);
-      geoCtx.stroke();
-
-      // Fixed NOW notch at the apex. The cursor does not chase the story.
-      geoCtx.fillStyle = ink;
-      geoCtx.fillRect(cx - 1, cy - R - 24, 2, 10);
-
-      // ALWAYS VISIBLE: Outer Radial Hash Marks (|) at R+8..R+16
-      const hashCount = 84;
-      geoCtx.strokeStyle = faint;
-      geoCtx.lineWidth = 1;
-      geoCtx.beginPath();
-      for (let i = 0; i < hashCount; i++) {
-        const a = (i / hashCount) * TAU + state.wheelAngle;
-        const x1 = cx + (R + 8) * Math.cos(a);
-        const y1 = cy + (R + 8) * Math.sin(a);
-        if (y1 < 120 || y1 > H || x1 < -6 || x1 > W + 6) continue;
-        const len = (i % 6 === 0) ? 11 : 7;
-        const x2 = cx + (R + 8 + len) * Math.cos(a);
-        const y2 = cy + (R + 8 + len) * Math.sin(a);
-        geoCtx.moveTo(Math.round(x1) + 0.5, Math.round(y1) + 0.5);
-        geoCtx.lineTo(Math.round(x2) + 0.5, Math.round(y2) + 0.5);
-      }
-      geoCtx.stroke();
-
-      // ONLY WHEN GEOMETRY TOGGLE IS ON: Faint 3D Globe Dots + Hex-Tesseract Lattice
+      // ONLY WHEN GEOMETRY IS ON: the globe the equator belongs to, and the hex lattice (address only).
       if (state.showGeometry) {
         geoCtx.fillStyle = faint;
-        for (let li = 1; li < 9; li++) {
-          const phi = (li / 9) * Math.PI - Math.PI / 2;
-          for (let lj = 0; lj < 22; lj++) {
-            const theta = (lj / 22) * TAU + state.wheelAngle;
-            const x3 = Math.cos(phi) * Math.sin(theta);
-            const y3 = Math.sin(phi) * 0.94 - Math.cos(phi) * Math.cos(theta) * 0.34;
-            const z3 = Math.cos(phi) * Math.cos(theta) * 0.94 + Math.sin(phi) * 0.34;
-            if (z3 < 0) continue;
-            const sx = Math.round(cx + x3 * R);
-            const sy = Math.round(cy - y3 * R);
-            if (sx < 0 || sx > W || sy < 240 || sy > H) continue;
-            geoCtx.fillRect(sx, sy, 2, 2);
+        const nG = 2 * Math.max(12, total);
+        for (let li = -5; li <= 5; li++) {
+          if (li === 0) continue;
+          const lat = li * (Math.PI / 12);
+          for (let k = 0; k < nG; k++) {
+            const p = project(k * (TAU / nG) + spin, lat, met);
+            if (p.z <= 0 || p.y < topClip || p.y > H) continue;
+            geoCtx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1);
           }
         }
 
-        // Faint Isometric Hex Lattice Lines
         geoCtx.strokeStyle = state.dark ? "rgba(255,255,255,0.09)" : "rgba(0,0,0,0.09)";
         geoCtx.beginPath();
-        for (let q = -2; q <= 2; q++) {
-          for (let r = -2; r <= 2; r++) {
+        for (let q = -3; q <= 3; q++) {
+          for (let r = -3; r <= 3; r++) {
             const p = hexToScreen(q, r);
-            if (p.y < 320 || p.y > 800 || p.x < 20 || p.x > 370) continue;
+            if (p.y < met.fieldTop || p.y > met.fieldBot || p.x < 20 || p.x > W - 20) continue;
             const dx = S * (SQRT3 / 2) * 0.5, dy = S * 0.25;
             geoCtx.moveTo(p.x, p.y - S * 0.5);
             geoCtx.lineTo(p.x, p.y + S * 0.5);
@@ -1600,10 +1729,21 @@
         }
         geoCtx.stroke();
       }
+
+      // ALWAYS: the equator — time — as dots. They ride the turn, so a spin reads as rotation:
+      // wide apart at NOW, crowding together as they fall toward the past and the future.
+      geoCtx.fillStyle = faint;
+      const nE = 8 * Math.max(12, total);
+      for (let k = 0; k < nE; k++) {
+        const p = project(k * (TAU / nE) + spin, 0, met);
+        if (p.z <= 0.02) continue;
+        const s = p.z > 0.55 ? 2 : 1;
+        geoCtx.fillRect(Math.round(p.x - s / 2), Math.round(p.y - s / 2), s, s);
+      }
     }
 
     /* ========================================================================
-       12. SVG LAYER: OUTLINE-FREE SCENE CUBES & FALSE-VERTICAL TESSERACT THREADS
+       12. SVG LAYER: SCENE CUBES ON THE EQUATOR & ORTHOGONAL THREADS
        ======================================================================== */
     function svgNode(tag, attrs = {}) {
       const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -1611,178 +1751,382 @@
       return n;
     }
 
-    // STRICT ISOMETRIC TESSERACT ROUTING:
-    // 1. Exit word along ±30° isometric edge to a false vertical spine column
-    // 2. Climb straight vertically (90°) up the false vertical Tesseract line
-    // 3. Step along final ±30° isometric edge into the scene cube's face band
-    function routeTesseractThread(wx, wy, sx, sy, kind, laneIdx) {
-      const offset = kind === "person" ? -28 - laneIdx * 10 : kind === "place" ? 28 + laneIdx * 10 : (laneIdx % 2 === 0 ? -10 : 10);
-      const spineX = sx + offset;
-
-      const dy1 = Math.abs(spineX - wx) / SQRT3;
-      const dy2 = Math.abs(sx - spineX) / SQRT3;
-
-      // The spine must climb toward the NOW cube. If the diagonals would cross, flatten them.
-      let p1y = wy - dy1;
-      let p2y = sy + dy2;
-      if (p1y < p2y) {
-        const mid = (p1y + p2y) * 0.5;
-        p1y = mid;
-        p2y = mid;
+    // A scene cube at (sx, sy): its silhouette and one band per member, each band with the
+    // outer midpoint where its thread lands and the direction the thread arrives from.
+    function cubeGeom(sc, sx, sy, cs) {
+      const dx = cs * C30, dy = cs * 0.5;
+      const C = [sx, sy], T = [sx, sy - cs], B = [sx, sy + cs];
+      const TL = [sx - dx, sy - dy], BL = [sx - dx, sy + dy];
+      const TR = [sx + dx, sy - dy], BR = [sx + dx, sy + dy];
+      const lerp = (p0, p1, t) => [p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t];
+      const byKind = { person: [], place: [], thing: [] };
+      for (const mid of sc.members) {
+        const mm = getMeme(mid);
+        if (mm) byKind[mm.kind].push(mm);
       }
+      const faces = [
+        { kind: "person", pts: [C, TL, BL, B], out: [-1, 0] },
+        { kind: "place",  pts: [C, TR, BR, B], out: [1, 0] },
+        { kind: "thing",  pts: [C, TL, T, TR], out: [0, -1] }
+      ];
+      const bands = [];
+      for (const f of faces) {
+        const list = byKind[f.kind];
+        const [pA, pB, pC, pD] = f.pts;
+        const n = Math.max(1, list.length), gap = 0.14;
+        for (let i = 0; i < list.length; i++) {
+          const t0 = i / n + (i > 0 ? gap * 0.5 : 0.08);
+          const t1 = (i + 1) / n - (i < n - 1 ? gap * 0.5 : 0.08);
+          const q0 = lerp(pA, pD, t0), q1 = lerp(pB, pC, t0);
+          const q2 = lerp(pB, pC, t1), q3 = lerp(pA, pD, t1);
+          const o0 = lerp(q0, q1, 0.96), o1 = lerp(q3, q2, 0.96);
+          bands.push({
+            kind: f.kind, id: list[i].id, out: f.out,
+            poly: [lerp(q0, q1, 0.08), o0, o1, lerp(q3, q2, 0.08)],
+            port: [(o0[0] + o1[0]) / 2, (o0[1] + o1[1]) / 2]
+          });
+        }
+      }
+      return { hex: [T, TR, BR, B, BL, TL], bands, T, TL };
+    }
 
-      return [
-        `${Math.round(wx)},${Math.round(wy)}`,
-        `${Math.round(spineX)},${Math.round(p1y)}`,
-        `${Math.round(spineX)},${Math.round(p2y)}`,
-        `${Math.round(sx)},${Math.round(sy)}`
-      ].join(" ");
+    /* THREADS — MYTHDISK §2 "Lines": screen horizontals and verticals only, never crossing a
+       word, a cube, a number or each other, a gap always standing between. A coarse occupancy
+       grid (cell = GRID px) and an A* search with a cost on every bend. Shortest route first. */
+    const GRID = 3;
+    let routeCache = { key: "", lines: [] };
+
+    // Buffers reused across searches; the heap holds plain numbers, no tuples.
+    let AS = null;
+    function aStar(occ, cols, rows, sources, target, wantDir) {
+      const N = cols * rows, M = N * 4;
+      if (!AS || AS.N !== N) AS = { N, g: new Float32Array(M), prev: new Int32Array(M), seen: new Uint8Array(N), q: new Int32Array(N) };
+      const { g, prev, seen, q } = AS;
+      const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
+
+      // Cheap reachability first: if no source shares the target's open ground, fail at once.
+      seen.fill(0);
+      let qh = 0, qt = 0;
+      q[qt++] = target; seen[target] = 1;
+      while (qh < qt) {
+        const c = q[qh++], cx = c % cols, cy = (c / cols) | 0;
+        for (let d = 0; d < 4; d++) {
+          const nx = cx + DX[d], ny = cy + DY[d];
+          if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+          const nc = ny * cols + nx;
+          if (!seen[nc] && occ[nc] === 0) { seen[nc] = 1; q[qt++] = nc; }
+        }
+      }
+      if (!sources.some(s => seen[s.cell])) return null;
+
+      g.fill(Infinity);
+      prev.fill(-1);
+      const tx = target % cols, ty = (target / cols) | 0;
+      const hf = c => Math.abs((c % cols) - tx) + Math.abs(((c / cols) | 0) - ty);
+      const hk = [], hs = [];
+      const push = (f, s) => {
+        let i = hk.length;
+        hk.push(f); hs.push(s);
+        while (i > 0) {
+          const p = (i - 1) >> 1;
+          if (hk[p] <= f) break;
+          hk[i] = hk[p]; hs[i] = hs[p];
+          i = p;
+        }
+        hk[i] = f; hs[i] = s;
+      };
+      const pop = () => {
+        const s = hs[0];
+        const lf = hk.pop(), ls = hs.pop();
+        const n = hk.length;
+        if (n) {
+          let i = 0;
+          for (;;) {
+            const l = 2 * i + 1, r = l + 1;
+            let m = -1, mf = lf;
+            if (l < n && hk[l] < mf) { m = l; mf = hk[l]; }
+            if (r < n && hk[r] < mf) { m = r; mf = hk[r]; }
+            if (m < 0) break;
+            hk[i] = hk[m]; hs[i] = hs[m];
+            i = m;
+          }
+          hk[i] = lf; hs[i] = ls;
+        }
+        return s;
+      };
+      const TURN = 6;
+      for (const s of sources) {
+        if (!seen[s.cell]) continue;
+        const st = s.cell * 4 + s.dir;
+        if (g[st] > 0) { g[st] = 0; push(hf(s.cell), st); }
+      }
+      let goal = -1;
+      while (hk.length) {
+        const f = hk[0];
+        const st = pop();
+        const c = st >> 2, d = st & 3;
+        if (f > g[st] + hf(c) + 1e-6) continue;
+        if (c === target && d === wantDir) { goal = st; break; }
+        const cx = c % cols, cy = (c / cols) | 0;
+        for (let nd = 0; nd < 4; nd++) {
+          if (nd === ((d + 2) & 3)) continue;
+          const nx = cx + DX[nd], ny = cy + DY[nd];
+          if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+          const nc = ny * cols + nx;
+          if (occ[nc] !== 0) continue;
+          const ns = nc * 4 + nd;
+          const cost = g[st] + 1 + (nd !== d ? TURN : 0);
+          if (cost < g[ns]) { g[ns] = cost; prev[ns] = st; push(cost + hf(nc), ns); }
+        }
+      }
+      if (goal < 0) return null;
+      const cells = [];
+      for (let s = goal; s >= 0; s = prev[s]) cells.push(s >> 2);
+      return cells.reverse();
+    }
+
+    function computeRoutes(nowCube, blocks) {
+      const cols = Math.ceil(W / GRID), rows = Math.ceil(H / GRID);
+      const occ = new Int16Array(cols * rows);           // 0 free · -1 blocked · k>0 belongs to word k
+      const cellCenter = c => [(c % cols) * GRID + GRID / 2, ((c / cols) | 0) * GRID + GRID / 2];
+      const stamp = (poly, val, gap) => {
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (const [x, y] of poly) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+        const c0 = Math.max(0, Math.floor((x0 - gap) / GRID)), c1 = Math.min(cols - 1, Math.floor((x1 + gap) / GRID));
+        const r0 = Math.max(0, Math.floor((y0 - gap) / GRID)), r1 = Math.min(rows - 1, Math.floor((y1 + gap) / GRID));
+        for (let r = r0; r <= r1; r++) {
+          for (let c = c0; c <= c1; c++) {
+            const i = r * cols + c;
+            if (occ[i] === -1) continue;
+            const x = c * GRID, y = r * GRID;
+            if (!polysApart(rectPoly(x, y, x + GRID, y + GRID), poly, gap)) occ[i] = val;
+          }
+        }
+      };
+
+      const words = [];
+      for (const it of wordLayout.byId.values()) {
+        if (it.hidden) continue;
+        words.push(it);
+        stamp(it.quad, words.length, 1.5);
+      }
+      for (const b of blocks) stamp(b, -1, GAP);
+
+      const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
+      const jobs = [];
+      for (const band of nowCube.geom.bands) {
+        const wi = words.findIndex(it => it.id === band.id);
+        if (wi < 0) continue;
+        const word = words[wi];
+        const cxw = word.quad.reduce((a, p) => a + p[0], 0) / 4, cyw = word.quad.reduce((a, p) => a + p[1], 0) / 4;
+        jobs.push({ band, word, owner: wi + 1, dist: Math.abs(cxw - band.port[0]) + Math.abs(cyw - band.port[1]) });
+      }
+      jobs.sort((a, b) => a.dist - b.dist);
+
+      // One pass routes the jobs in the given order on a fresh copy of the ground.
+      const base = occ;
+      const runOnce = (order) => {
+      const occ = base.slice();
+      const lines = [];
+      const failed = [];
+      for (const job of order) {
+        const { band, word, owner } = job;
+        // Where the thread enters the band: a few px outside its outer midpoint, arriving inward.
+        // A lid (thing) band may be entered from above, or from the left onto the lid's edge.
+        const options = band.kind === "thing"
+          ? [{ out: [0, -1], dir: 1 }, { out: [-1, 0], dir: 0 }]
+          : [{ out: band.out, dir: band.out[0] < 0 ? 0 : 2 }];
+        const targetFor = (opt) => {
+          for (let push = GAP + GRID * 1.5; push < GAP + GRID * 5; push += GRID) {
+            const tx = band.port[0] + opt.out[0] * push, ty = band.port[1] + opt.out[1] * push;
+            const c = Math.floor(ty / GRID) * cols + Math.floor(tx / GRID);
+            if (c >= 0 && c < occ.length && occ[c] === 0) return c;
+          }
+          return -1;
+        };
+
+        // Where it leaves the word: any free cell touching the word's own margin, leaving straight away from it.
+        const sources = [];
+        for (let i = 0; i < occ.length; i++) {
+          if (occ[i] !== 0) continue;
+          const cx = i % cols, cy = (i / cols) | 0;
+          for (let d = 0; d < 4; d++) {
+            const nx = cx + DX[d], ny = cy + DY[d];
+            if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+            if (occ[ny * cols + nx] === owner) { sources.push({ cell: i, dir: (d + 2) & 3, toward: d }); break; }
+          }
+        }
+        if (!sources.length) { failed.push(job); continue; }
+
+        let cells = null, used = null;
+        for (const opt of options) {
+          const target = targetFor(opt);
+          if (target < 0) continue;
+          cells = aStar(occ, cols, rows, sources, target, opt.dir);
+          if (cells) { used = opt; break; }
+        }
+        if (!cells) { failed.push(job); continue; }
+
+        // Corners only.
+        const pts = [];
+        for (let i = 0; i < cells.length; i++) {
+          if (i === 0 || i === cells.length - 1 || cells[i] - cells[i - 1] !== cells[i + 1] - cells[i]) pts.push(cellCenter(cells[i]));
+        }
+        // Stub from the first cell straight into the word.
+        const src = sources.find(s => s.cell === cells[0]);
+        if (src) {
+          const [sx, sy] = pts[0];
+          let px = sx, py = sy;
+          for (let t = 0; t < 16; t += 0.5) {
+            px = sx + DX[src.toward] * t; py = sy + DY[src.toward] * t;
+            if (pointInConvex([px, py], word.quad)) break;
+          }
+          pts.unshift([px, py]);
+        }
+        // Stub from the last cell straight into the band's outer edge.
+        const [ex, ey] = pts[pts.length - 1];
+        const { T, TL } = nowCube.geom;
+        const slope = (T[1] - TL[1]) / (T[0] - TL[0]);       // the lid's upper-left edge
+        if (band.kind !== "thing") {
+          pts.push([band.port[0], ey]);                        // side faces: their outer edge is vertical
+        } else if (used.out[1] !== 0) {
+          pts.push([ex, band.port[1] + (ex - band.port[0]) * slope]);   // dropping onto the lid from above
+        } else {
+          pts.push([band.port[0] + (ey - band.port[1]) / slope, ey]);   // sliding onto the lid's edge from the left
+        }
+        lines.push({ kind: band.kind, id: band.id, pts });
+
+        // This route is now ground no later route may cross.
+        for (const c of cells) {
+          const cx = c % cols, cy = (c / cols) | 0;
+          for (let oy = -1; oy <= 1; oy++) {
+            for (let ox = -1; ox <= 1; ox++) {
+              const nx = cx + ox, ny = cy + oy;
+              if (nx >= 0 && ny >= 0 && nx < cols && ny < rows) occ[ny * cols + nx] = -1;
+            }
+          }
+        }
+      }
+      return { lines, failed };
+      };
+
+      // Shortest first. If a thread is shut out, give it first pick and route again; keep the best pass.
+      let order = jobs.slice();
+      let best = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const res = runOnce(order);
+        if (!best || res.lines.length > best.lines.length) best = res;
+        if (!res.failed.length) break;
+        order = [...res.failed, ...order.filter(j => !res.failed.includes(j))];
+      }
+      return best ? best.lines : [];
     }
 
     function renderSVG() {
       svgEl.innerHTML = "";
-      const { cx, cy, R } = getMetrics();
+      const met = getMetrics();
       const w = getWorld();
       const total = w.scenes.length;
-      const stepA = TAU / Math.max(12, total);
-      const apexA = -Math.PI * 0.5;
+      const step = sceneStep();
       const ink = state.dark ? "#FFFFFF" : "#000000";
       const paper = state.dark ? "#000000" : "#FFFFFF";
+      const pt = p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
+      const settled = state.isLocked && Math.abs(state.wheelAngle) < 0.002;
 
-      const threadGroup = svgNode("g");
-      svgEl.appendChild(threadGroup);
-
-      const cubeGroup = svgNode("g");
-      svgEl.appendChild(cubeGroup);
-
-      const apexX = cx;
-      const apexY = cy - R;
-      const activeSc = getScene();
-
-      // Draw False-Vertical Tesseract Threads for active apex scene (or selected meme)
-      if (state.isLocked || state.selectedMemeId) {
-        const targets = state.selectedMemeId ? [state.selectedMemeId] : activeSc.members;
-        const laneCount = { person: 0, place: 0, thing: 0 };
-
-        for (const mid of targets) {
-          const m = getMeme(mid);
-          const box = wordBoxes.get(mid);
-          if (!m || !box) continue;
-          const lane = laneCount[m.kind]++;
-          const portX = apexX + (m.kind === "person" ? -10 : m.kind === "place" ? 10 : 0);
-          const portY = apexY + (m.kind === "thing" ? -6 : 5);
-          threadGroup.appendChild(svgNode("polyline", {
-            points: routeTesseractThread(box.cx, box.t + 4, portX, portY, m.kind, lane),
-            fill: "none",
-            stroke: COLORS[m.kind],
-            "stroke-width": 1.5,
-            "stroke-linejoin": "miter",
-            "stroke-linecap": "square"
-          }));
-        }
-      }
-
-      // Draw Outline-Free Scene Cubes along the arc
+      // Every scene on the equator. Nearer NOW = larger, solider; toward the past/future = smaller, fainter, crowded.
+      const cubes = [];
       w.scenes.forEach((sc, idx) => {
         let diff = idx - state.activeIdx;
         if (diff > total / 2) diff -= total;
         if (diff < -total / 2) diff += total;
-
-        const a = apexA + diff * stepA + state.wheelAngle;
-        const sx = cx + R * Math.cos(a);
-        const sy = cy + R * Math.sin(a);
-        if (sx < -24 || sx > W + 24 || sy < 120 || sy > H + 20) return;
-
-        const isApex = idx === state.activeIdx && Math.abs(state.wheelAngle) < stepA * 0.35;
-        const gold = isGold(sc.id);
-        // 0 at NOW, 1 at the horizon. Past (left) and future (right) shrink and dim.
-        let angDist = Math.abs(a - apexA);
-        if (angDist > Math.PI) angDist = TAU - angDist;
-        const timeFactor = Math.max(0.25, 1 - angDist * 1.35);
-        const cs = isApex ? 15 : Math.max(6, Math.round(12 * timeFactor));
-
-        const g = svgNode("g", {
-          class: "scene-hit",
-          opacity: isApex ? "1" : timeFactor.toFixed(2)
-        });
-        const dx = cs * (SQRT3 / 2), dy = cs * 0.5;
-        const C = [sx, sy], T = [sx, sy - cs], B = [sx, sy + cs];
-        const TL = [sx - dx, sy - dy], BL = [sx - dx, sy + dy];
-        const TR = [sx + dx, sy - dy], BR = [sx + dx, sy + dy];
-        const pt = p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
-        const lerp = (p0, p1, t) => [p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t];
-
-        g.appendChild(svgNode("circle", { cx: sx, cy: sy, r: cs + 10, fill: "transparent" }));
-
-        if (gold) {
-          g.appendChild(svgNode("polygon", {
-            points: [T, TR, BR, B, BL, TL].map(pt).join(" "),
-            fill: COLORS.gold, stroke: "none"
-          }));
-        } else {
-          const byKind = { person: [], place: [], thing: [] };
-          for (const mid of sc.members) {
-            const m = getMeme(mid);
-            if (m) byKind[m.kind].push(m);
-          }
-          const drawBands = (pA, pB, pC, pD, list, fill) => {
-            const n = Math.max(1, list.length);
-            const gap = 0.14;
-            for (let i = 0; i < n; i++) {
-              const t0 = i / n + (i > 0 ? gap * 0.5 : 0.08);
-              const t1 = (i + 1) / n - (i < n - 1 ? gap * 0.5 : 0.08);
-              const q0 = lerp(pA, pD, t0), q1 = lerp(pB, pC, t0);
-              const q2 = lerp(pB, pC, t1), q3 = lerp(pA, pD, t1);
-              g.appendChild(svgNode("polygon", {
-                points: [lerp(q0, q1, 0.08), lerp(q0, q1, 0.96), lerp(q3, q2, 0.96), lerp(q3, q2, 0.08)].map(pt).join(" "),
-                fill: list.length ? fill : "transparent",
-                stroke: "none"
-              }));
-            }
-          };
-          drawBands(C, TL, BL, B, byKind.person, COLORS.person);
-          drawBands(C, TR, BR, B, byKind.place,  COLORS.place);
-          drawBands(C, TL, T, TR, byKind.thing,  COLORS.thing);
-        }
-
-        // Concentric Scene Number outside the hash rim
-        const nx = Math.round(cx + (R + cs + 22) * Math.cos(a));
-        const ny = Math.round(cy + (R + cs + 22) * Math.sin(a));
-        if (nx > 16 && nx < W - 16 && ny > 140 && ny < H - 16) {
-          if (isApex) {
-            g.appendChild(svgNode("rect", { x: nx - 14, y: ny - 7, width: 28, height: 12, fill: ink }));
-          }
-          const txt = svgNode("text", {
-            x: nx, y: ny + 2,
-            "text-anchor": "middle",
-            fill: isApex ? paper : ink,
-            "font-family": '"Press Start 2P", monospace',
-            "font-size": "7px"
-          });
-          txt.textContent = sc.id;
-          g.appendChild(txt);
-        }
-
-        g.addEventListener("pointerdown", (e) => {
-          e.stopPropagation();
-          ensureAudio();
-          if (isApex) {
-            toggleSceneGold(sc.id);
-          } else {
-            state.activeIdx = idx;
-            state.wheelAngle = 0;
-            state.wheelVel = 0;
-            state.isLocked = true;
-            state.selectedMemeId = null;
-            playTick("lock");
-            onSceneLocked();
-          }
-        });
-
-        cubeGroup.appendChild(g);
+        const lon = diff * step + state.wheelAngle;
+        const p = project(lon, 0, met);
+        if (p.z <= 0.03) return;                        // behind the globe: not yet, or long gone
+        const k = p.z / COS_T;                          // 1 at NOW → 0 at the horizon
+        const cs = 5 + 19 * Math.pow(k, 6);             // NOW stands out; depth falls off fast
+        cubes.push({ sc, idx, lon, p, k, cs, geom: cubeGeom(sc, p.x, p.y, cs) });
       });
+      cubes.sort((a, b) => a.k - b.k);                  // far first, NOW drawn last, on top
 
-      // Gold Pixel Spark flying from apex cube into Runner
+      // Numbers ride one parallel above the equator. The NOW window never moves: the story passes through it.
+      const nowL = project(0, LABEL_LAT, met);
+      const labels = [];
+      for (const c of cubes) {
+        if (c.idx === state.activeIdx || c.k < 0.5) continue;
+        const L = project(c.lon, LABEL_LAT, met);
+        labels.push({ x: L.x, y: L.y, c });
+      }
+
+      // Threads, only while a scene stands at NOW.
+      const threadGroup = svgNode("g");
+      svgEl.appendChild(threadGroup);
+      const nowCube = cubes.find(c => c.idx === state.activeIdx);
+      if (settled && nowCube) {
+        layoutWords();
+        const key = [wordLayout.key, state.activeIdx, H, state.pulledUp ? 1 : 0, total].join("#");
+        if (routeCache.key !== key) {
+          const topClip = state.pulledUp ? 104 : 240;
+          const blocks = [rectPoly(0, 0, W, topClip), rectPoly(0, 0, 4, H), rectPoly(W - 4, 0, W, H), rectPoly(0, H - 4, W, H)];
+          if (!state.pulledUp) blocks.push(rectPoly(W - 84, H - 140, W, H));
+          for (const c of cubes) blocks.push(c.geom.hex);
+          for (const L of labels) blocks.push(rectPoly(L.x - 14, L.y - 7, L.x + 14, L.y + 5));
+          blocks.push(rectPoly(nowL.x - 14, nowL.y - 7, nowL.x + 14, nowL.y + 5));
+          routeCache = { key, lines: computeRoutes(nowCube, blocks) };
+        }
+        for (const line of routeCache.lines) {
+          threadGroup.appendChild(svgNode("polyline", {
+            points: line.pts.map(pt).join(" "),
+            fill: "none",
+            stroke: COLORS[line.kind],
+            "stroke-width": 1.5,
+            "stroke-linejoin": "miter",
+            "stroke-linecap": "butt"
+          }));
+        }
+      }
+
+      const cubeGroup = svgNode("g");
+      svgEl.appendChild(cubeGroup);
+      for (const c of cubes) {
+        const isNow = c.idx === state.activeIdx && Math.abs(state.wheelAngle) < step * 0.35;
+        const gold = isGold(c.sc.id);
+        const g = svgNode("g", { class: "scene-hit", opacity: (0.22 + 0.78 * c.k * c.k).toFixed(2) });
+        g.appendChild(svgNode("circle", { cx: c.p.x, cy: c.p.y, r: c.cs + 8, fill: "transparent" }));
+        g.appendChild(svgNode("polygon", { points: c.geom.hex.map(pt).join(" "), fill: gold ? COLORS.gold : paper }));
+        if (!gold) {
+          for (const b of c.geom.bands) {
+            g.appendChild(svgNode("polygon", { points: b.poly.map(pt).join(" "), fill: COLORS[b.kind] }));
+          }
+        }
+        g.addEventListener("pointerdown", (e) => startWheelDrag(e, c.idx, isNow));
+        cubeGroup.appendChild(g);
+      }
+
+      for (const L of labels) {
+        const txt = svgNode("text", {
+          x: L.x.toFixed(1), y: (L.y + 2).toFixed(1),
+          "text-anchor": "middle",
+          fill: ink,
+          opacity: (0.3 + 0.7 * L.c.k * L.c.k).toFixed(2),
+          "font-family": '"Press Start 2P", monospace',
+          "font-size": "7px"
+        });
+        txt.textContent = L.c.sc.id;
+        cubeGroup.appendChild(txt);
+      }
+
+      svgEl.appendChild(svgNode("rect", { x: (nowL.x - 14).toFixed(1), y: (nowL.y - 7).toFixed(1), width: 28, height: 12, fill: ink }));
+      const nowTxt = svgNode("text", {
+        x: nowL.x.toFixed(1), y: (nowL.y + 2).toFixed(1),
+        "text-anchor": "middle",
+        fill: paper,
+        "font-family": '"Press Start 2P", monospace',
+        "font-size": "7px"
+      });
+      nowTxt.textContent = getScene().id;
+      svgEl.appendChild(nowTxt);
+
+      // Gold pixel spark flying from the NOW cube into the Runner
       if (state.spark) {
         svgEl.appendChild(svgNode("rect", {
           x: Math.round(state.spark.x - 4),
@@ -1820,8 +2164,8 @@
     }
 
     function fireGoldSpark() {
-      const { cx, cy, R } = getMetrics();
-      const fx = cx, fy = cy - R;
+      const { cx, nowY } = getMetrics();
+      const fx = cx, fy = nowY;
       const tx = W - 46, ty = H - 56;
       let step = 0;
       const run = () => {
@@ -1866,23 +2210,51 @@
       });
     }
 
+    // Grab the globe anywhere along the near equator (or on a scene) and turn time.
+    // Nothing turns until the finger has moved, so a tap stays a tap.
+    function startWheelDrag(e, tapIdx = null, tapNow = false) {
+      e.stopPropagation();
+      ensureAudio();
+      const pt = toPhoneCoords(e);
+      state.wheelVel = 0;
+      state.drag = {
+        type: "wheel",
+        pointerId: e.pointerId,
+        captureEl: null,
+        lastLon: lonAtX(pt.x, getMetrics()),
+        startX: pt.x, startY: pt.y,
+        moved: false,
+        tapIdx, tapNow
+      };
+    }
+
+    // Tap a scene that is not NOW: it keeps its place on screen, then glides along the equator into NOW.
+    function glideToScene(idx) {
+      const total = getWorld().scenes.length;
+      let diff = idx - state.activeIdx;
+      if (diff > total / 2) diff -= total;
+      if (diff < -total / 2) diff += total;
+      state.activeIdx = idx;
+      state.wheelAngle += diff * sceneStep();
+      state.wheelVel = 0;
+      state.isLocked = false;
+      state.selectedMemeId = null;
+      playTick("detent");
+      renderHeader();
+      renderWords();
+      renderSVG();
+    }
+
     geoCanvas.addEventListener("pointerdown", (e) => {
       ensureAudio();
       const pt = toPhoneCoords(e);
-      const { cx, cy, R } = getMetrics();
-      const dist = Math.hypot(pt.x - cx, pt.y - cy);
+      const met = getMetrics();
+      const yArc = met.eqY - met.R * TILT * Math.cos(lonAtX(pt.x, met));
 
-      // Outer Hash Rim Spin
-      if (dist >= R - 26 && dist <= R + 38) {
+      if (Math.abs(pt.x - met.cx) <= met.R + 14 && pt.y > yArc - 60 && pt.y < yArc + 36) {
         try { geoCanvas.setPointerCapture(e.pointerId); } catch (_) {}
-        state.wheelVel = 0;
-        state.isLocked = false;
-        state.drag = {
-          type: "wheel",
-          pointerId: e.pointerId,
-          captureEl: geoCanvas,
-          lastAngle: Math.atan2(pt.y - cy, pt.x - cx)
-        };
+        startWheelDrag(e);
+        state.drag.captureEl = geoCanvas;
         return;
       }
 
@@ -1931,12 +2303,15 @@
       if (!state.drag) return;
 
       if (state.drag.type === "wheel") {
-        const { cx, cy } = getMetrics();
-        const a = Math.atan2(pt.y - cy, pt.x - cx);
-        let da = a - state.drag.lastAngle;
-        if (da > Math.PI) da -= TAU;
-        if (da < -Math.PI) da += TAU;
-        state.drag.lastAngle = a;
+        if (!state.drag.moved) {
+          if (Math.hypot(pt.x - state.drag.startX, pt.y - state.drag.startY) < 6) return;
+          state.drag.moved = true;
+          state.isLocked = false;
+          renderWords();
+        }
+        const lon = lonAtX(pt.x, getMetrics());
+        const da = lon - state.drag.lastLon;
+        state.drag.lastLon = lon;
         state.wheelAngle += da;
         state.wheelVel = da;
         checkWheelDetent();
@@ -1987,6 +2362,15 @@
       const d = state.drag;
       try { if (d.captureEl && d.captureEl.hasPointerCapture(d.pointerId)) d.captureEl.releasePointerCapture(d.pointerId); } catch (_) {}
       state.drag = null;
+
+      if (d.type === "wheel") {
+        if (!d.moved && d.tapIdx != null) {
+          const sc = getWorld().scenes[d.tapIdx];
+          if (d.tapNow) toggleSceneGold(sc.id);
+          else glideToScene(d.tapIdx);
+        }
+        return;
+      }
 
       if (d.type === "runner" && !d.moved && !d.held) {
         const now = performance.now();
@@ -2220,7 +2604,7 @@
         state.studioSpriteKey = slot.dataset.sprite;
         const sp = spriteGrids[state.studioSpriteKey];
         stTitle.textContent = sp.name;
-        stSub.textContent = "2D: tap to paint/erase · 3D: drag to spin solid voxel model.";
+        stSub.textContent = "2D: tap to paint/erase · 3D: drag to spin · → Tinker saves a 32px sprite for Tinker's npcs/ folder.";
         stRoster.style.display = "none";
         edWrap.classList.add("active");
         renderSpriteEditor();
@@ -2241,6 +2625,34 @@
       ed3dBtn.classList.add("active");
       ed2dBtn.classList.remove("active");
       renderSpriteEditor();
+    });
+
+    // → TINKER: the sprite leaves the globe as a 32×32 PNG, the size and naming Tinker RPG loads
+    // from its npcs/ folder (people are NPCs, things are objects, places are tiles and areas).
+    document.getElementById("ed-tinker-btn").addEventListener("click", () => {
+      const sp = spriteGrids[state.studioSpriteKey];
+      if (!sp) return;
+      ensureAudio();
+      playTick("lock");
+      const T = 32;
+      const out = document.createElement("canvas");
+      out.width = T;
+      out.height = T;
+      const octx = out.getContext("2d");
+      octx.imageSmoothingEnabled = false;
+      const f = Math.max(1, Math.floor(Math.min(T / sp.w, T / sp.h)));
+      const dw = Math.min(T, sp.w * f), dh = Math.min(T, sp.h * f);
+      octx.drawImage(sp.canvas, Math.floor((T - dw) / 2), T - dh, dw, dh);   // feet on the floor of the tile
+      out.toBlob((blob) => {
+        if (!blob) return;
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `${sp.key}_npc.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      }, "image/png");
     });
 
     function shadeHex(hex, factor) {
@@ -2403,11 +2815,63 @@
       requestAnimationFrame(loop);
     }
 
+    // ?test exposes a probe for checking every scene of every world (layout + threads). Off otherwise.
+    if (/[?&]test\b/.test(location.search)) {
+      window.__mythdisk = {
+        goto(wid, idx) {
+          loadWorld(wid);
+          state.activeIdx = idx; state.wheelAngle = 0; state.wheelVel = 0; state.isLocked = true;
+          renderHeader(); renderWords(); renderSVG();
+          return routeCache.lines.map(l => l.id);
+        },
+        sweep() {
+          const out = [];
+          for (const wid of Object.keys(worldsData)) {
+            loadWorld(wid);
+            getWorld().scenes.forEach((sc, idx) => {
+              state.activeIdx = idx; state.wheelAngle = 0; state.wheelVel = 0; state.isLocked = true;
+              const t = performance.now();
+              renderHeader(); renderWords(); renderSVG();
+              const want = sc.members.filter(id => getMeme(id)).length;
+              const hidden = [...wordLayout.byId.values()].filter(v => v.hidden).length;
+              out.push({ world: wid, scene: sc.id, threads: routeCache.lines.length, want, hidden, ms: Math.round(performance.now() - t) });
+            });
+          }
+          loadWorld("starwars");
+          return out;
+        }
+      };
+    }
+
+    // iOS may cancel a touch mid-gesture; let it go cleanly.
+    window.addEventListener("pointercancel", () => {
+      clearTimeout(state.runnerHoldTimer);
+      state.drag = null;
+    });
+
+    function relayoutAll() {
+      renderHeader();
+      renderWords();
+      renderSVG();
+    }
+
+    window.addEventListener("resize", () => {
+      fitStage();
+      relayoutAll();
+    });
+
     window.onload = () => {
+      fitStage();
       loadState();
       renderAllIcons();
       initPaletteRail();
       loadWorld("starwars");
+      // Measure again once the pixel face has truly arrived, so every parallelogram is exact.
+      if (document.fonts && document.fonts.load) {
+        Promise.all([document.fonts.load('700 16px "Silkscreen"'), document.fonts.ready])
+          .catch(() => {})
+          .then(() => { sizeCache.clear(); fontsTick++; relayoutAll(); });
+      }
       requestAnimationFrame(loop);
     };
   })();
