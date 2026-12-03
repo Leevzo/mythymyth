@@ -1251,7 +1251,9 @@
       studioRotY: 0.55,
       studioRotX: 0.32,
       lastRunnerTap: 0,
-      runnerHoldTimer: null
+      runnerHoldTimer: null,
+      anchors: {},          // where each tile lives: "world:q,r" -> [x, y above the field's top]
+      lastDrop: null
     };
 
     const memeEls = new Map();
@@ -1273,7 +1275,8 @@
         }
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           done: Array.from(state.done),
-          coords
+          coords,
+          anchors: state.anchors
         }));
       } catch (_) {}
     }
@@ -1284,6 +1287,7 @@
         if (!raw) return;
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed.done)) state.done = new Set(parsed.done);
+        if (parsed.anchors && typeof parsed.anchors === "object") state.anchors = parsed.anchors;
         if (parsed.coords) {
           for (const [wid, map] of Object.entries(parsed.coords)) {
             if (!worldsData[wid]) continue;
@@ -1374,10 +1378,16 @@
     }
 
     function getMetrics() {
-      const nowY = state.pulledUp ? 160 : 296;
-      const R = 168;
-      const eqY = nowY + R * TILT;            // both horizons sit on this line
-      const fieldTop = eqY + 26;
+      const nowY = state.pulledUp ? 150 : 282;
+      const total = getWorld().scenes.length;
+      const step = TAU / Math.max(12, total);
+      // The circle the scenes ride is bigger than the glass: NOW in the middle, its neighbours near the edges,
+      // the rest off screen until you turn to them.
+      const R = Math.max(260, Math.min(560, 140 / Math.sin(step)));
+      const eqY = nowY + R * TILT;
+      const edgeLon = Math.asin(Math.min(0.999, (W / 2) / R));
+      const arcLow = eqY - R * TILT * Math.cos(edgeLon);   // where the visible arc meets the edge of the glass
+      const fieldTop = arcLow + 40;
       const fieldBot = H - 14;
       const fieldH = Math.max(160, fieldBot - fieldTop);
       // The lattice is address only. It must keep every hex the hand can drop on inside the glass,
@@ -1749,12 +1759,73 @@
 
     let board = { key: "", nowKey: "", tiles: [], byId: new Map() };
 
+    // Every small step away from a wanted spot, nearest first: the nudge scans outward, 4px at a time.
+    const NUDGE = (() => {
+      const out = [];
+      for (let dy = -420; dy <= 420; dy += 4) for (let dx = -420; dx <= 420; dx += 4) out.push([dx, dy, dx * dx + dy * dy]);
+      return out.sort((a, b) => a[2] - b[2]);
+    })();
+    const bboxOf = poly => {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const [x, y] of poly) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+      return [x0, y0, x1, y1];
+    };
+    const boxesNear = (a, b, g) => !(a[2] + g <= b[0] || b[2] + g <= a[0] || a[3] + g <= b[1] || b[3] + g <= a[1]);
+
+    // The nearest spot to `want` (between r0 and r1 px away) where a hull drawn at the origin fits.
+    function nearestFree(h0, want, r0, r1, placed, obstacles, met, gap) {
+      const bb = bboxOf(h0);
+      const r0s = r0 * r0, r1s = r1 * r1;
+      for (const [dx, dy, d2] of NUDGE) {
+        if (d2 < r0s) continue;
+        if (d2 > r1s) break;
+        const ax = Math.round(want[0] + dx), ay = Math.round(want[1] + dy);
+        // A box never touches the sides of the glass: a 16px road stays open down both edges for the lines.
+        if (ax + bb[0] < 16 || ax + bb[2] > W - 16 || ay + bb[1] < met.fieldTop - 6 || ay + bb[3] > met.fieldBot) continue;
+        const hb = [bb[0] + ax, bb[1] + ay, bb[2] + ax, bb[3] + ay];
+        let hull = null, ok = true;
+        for (const o of obstacles.concat(placed)) {
+          const g = o.obstacle ? GAP : gap;
+          if (!boxesNear(hb, o.bb, g)) continue;
+          hull = hull || h0.map(p => [p[0] + ax, p[1] + ay]);
+          if (!polysApart(hull, o.poly, g)) { ok = false; break; }
+        }
+        if (ok) return [ax, ay, hull || h0.map(p => [p[0] + ax, p[1] + ay])];
+      }
+      return null;
+    }
+
+    // The verbs a word carries as the one who acts, in the scenes on the board: widest, and most at once.
+    function subjectVerbs(ids) {
+      const out = new Map();
+      for (const sc of getWorld().scenes) {
+        if (!sc.members.some(id => ids.includes(id))) continue;
+        const per = new Map();
+        for (const [a, verb] of (sc.links || [])) per.set(a, (per.get(a) || []).concat(verb));
+        for (const [a, list] of per) {
+          const w = Math.max(...list.map(v => measureWord(v, FONT_VERB, "verb-word").w));
+          const o = out.get(a) || { w: 0, n: 0 };
+          out.set(a, { w: Math.max(o.w, w), n: Math.max(o.n, list.length) });
+        }
+      }
+      return out;
+    }
+
+    // Where a word's verbs sit: on the top of its box, right above it, stacked when it acts more than once.
+    function verbRect(it, w, i) {
+      const vh = measureWord("x", FONT_VERB, "verb-word").h;
+      const q = it.quad;
+      const mx = (q[0][0] + q[1][0]) / 2, top = Math.min(q[0][1], q[1][1]);
+      const bottom = top - 5 - i * (vh + 2);
+      return [mx - w / 2 - 3, bottom - vh, mx + w / 2 + 3, bottom];
+    }
+
     function boardKey() {
       const sc = getScene();
       const ids = boardIds();
-      const dragId = state.drag && state.drag.type === "meme" && state.drag.moved ? state.drag.id : "";
-      return [state.worldId, state.pulledUp ? "all" : sc.slice, H, state.pulledUp ? 1 : 0, fontsTick, dragId,
-        ids.map(id => { const m = getMeme(id); return `${id}:${m.q},${m.r}`; }).join(";")].join("|");
+      return [state.worldId, state.pulledUp ? "all" : sc.slice, H, state.pulledUp ? 1 : 0, fontsTick, state.lastDrop || "",
+        ids.map(id => { const m = getMeme(id); return `${id}:${m.q},${m.r}`; }).join(";"),
+        JSON.stringify(state.anchors[state.worldId] || {})].join("|");
     }
 
     function layoutBoard() {
@@ -1764,54 +1835,62 @@
         const ids = boardIds();
         const imp = importance(ids);
         const tiles = buildTiles(ids);
-        const pts = latticePoints(met);
+        const sv = subjectVerbs(ids);
+        const places = state.anchors[state.worldId] || (state.anchors[state.worldId] = {});
+        const akey = t => t.q + "," + t.r;
+        // Tiles that already have a place keep it and go first; new ones next; the one just dropped settles last.
+        const rank = t => akey(t) === state.lastDrop ? 2 : places[akey(t)] ? 0 : 1;
+        tiles.sort((a, b) => rank(a) - rank(b));
         const rr = runnerRect();
-        const obstacles = [rectPoly(rr[0], rr[1], rr[2], rr[3])];
+        const obstacles = [rectPoly(rr[0], rr[1], rr[2], rr[3])].map(p => ({ poly: p, bb: bboxOf(p), obstacle: true }));
         const placed = [];
         for (const t of tiles) {
-          const home = hexToScreen(t.q, t.r);
-          const hx = Math.max(30, Math.min(W - 30, home.x));
-          const hy = Math.max(met.fieldTop + 40, Math.min(met.fieldBot - 24, home.y));
-          const order = pts.slice().sort((a, b) => Math.hypot(a[0] - hx, a[1] - hy) - Math.hypot(b[0] - hx, b[1] - hy));
-          let found = null;
-          const ladder = tileLadder(t, imp);
-          const tv = tileVerbs(t, ids);
-          const vw = tv.length ? Math.max(...tv.map(v => measureWord(v, FONT_VERB, "verb-word").w)) : 0;
-          const vh = measureWord("x", FONT_VERB, "verb-word").h;
-          search:
-          for (let level = 0; level < ladder.length; level++) {
-            const f = tileForms(t, level, true, imp, ladder[level]);
-            // Every spot on the board, nearest home first: a word shortens only when the board is truly full.
-            for (const [ax, ay] of order) {
-              const sh = tileShape(f, ax, ay);
-              let hull = sh.hull;
-              if (vw) { const r = verbSpot(sh, f, vw, vh); hull = convexHull(hull.concat(rectPoly(r[0], r[1], r[2], r[3]))); }
-              if (hullFits(hull, met, placed, obstacles)) {
-                found = { anchor: [ax, ay], level, hull, texts: new Map([...f.person, ...f.thing, ...f.place].map(x => [x.m.id, x.text])) };
-                break search;
-              }
-            }
+          const stored = places[akey(t)];
+          let want;
+          if (stored) want = [stored[0], met.fieldTop + stored[1]];
+          else {
+            const home = hexToScreen(t.q, t.r);
+            want = [Math.max(40, Math.min(W - 40, home.x)), Math.max(met.fieldTop + 50, Math.min(met.fieldBot - 30, home.y))];
           }
-          // Last resort, before a word could vanish: the tightest spelling, closer to its neighbours, no verb reservation.
-          if (!found) {
+          const ladder = tileLadder(t, imp);
+          const hullAt0 = (level) => {
+            const f = tileForms(t, level, true, imp, ladder[level]);
+            const sh = tileShape(f, 0, 0);
+            let pts = sh.hull;
+            for (const kind of ["person", "thing", "place"]) for (const x of f[kind]) {
+              const v = sv.get(x.m.id);
+              if (!v) continue;
+              const fake = { quad: sh.quads.get(x.m.id) };
+              for (let i = 0; i < v.n; i++) { const r = verbRect(fake, v.w, i); pts = pts.concat(rectPoly(r[0], r[1], r[2], r[3])); }
+            }
+            return { f, h0: convexHull(pts) };
+          };
+          let found = null;
+          // Whole names first, at the nearest free spot (so a move is as slight as the board allows);
+          // a name shortens only when no spot anywhere has room for it whole.
+          for (let level = 0; level < ladder.length && !found; level++) {
+            const { f, h0 } = hullAt0(level);
+            const hit = nearestFree(h0, want, 0, 600, placed, obstacles, met, TILE_GAP);
+            if (hit) found = { anchor: [hit[0], hit[1]], level, hull: hit[2], texts: new Map([...f.person, ...f.thing, ...f.place].map(x => [x.m.id, x.text])) };
+          }
+          if (!found) {                            // last resort before a word could vanish: tightest, closest, anywhere
             const level = ladder.length - 1;
             const f = tileForms(t, level, true, imp, ladder[level]);
-            for (const [ax, ay] of order) {
-              const sh = tileShape(f, ax, ay);
-              if (hullFits(sh.hull, met, placed, obstacles, GAP)) {
-                found = { anchor: [ax, ay], level, hull: sh.hull, texts: new Map([...f.person, ...f.thing, ...f.place].map(x => [x.m.id, x.text])) };
-                break;
-              }
-            }
+            const h0 = tileShape(f, 0, 0).hull;
+            const hit = nearestFree(h0, want, 0, 600, placed, obstacles, met, GAP);
+            if (hit) found = { anchor: [hit[0], hit[1]], level, hull: hit[2], texts: new Map([...f.person, ...f.thing, ...f.place].map(x => [x.m.id, x.text])) };
           }
           t.placed = found;
-          if (found) placed.push(found.hull);
+          if (found) {
+            placed.push({ poly: found.hull, bb: bboxOf(found.hull) });
+            if (!stored) places[akey(t)] = [found.anchor[0], found.anchor[1] - met.fieldTop];   // a first place is kept
+          }
         }
-        board = { key, nowKey: "", tiles, byId: new Map(), imp };
+        board = { key: boardKey(), nowKey: "", tiles, byId: new Map(), imp, sv };
       }
 
       // The tiles as they are drawn now: same places, same spellings, sizes for this scene.
-      const nowKey = key + "#" + state.activeIdx;
+      const nowKey = board.key + "#" + state.activeIdx;
       if (board.nowKey !== nowKey) {
         const byId = new Map();
         for (const t of board.tiles) {
@@ -1833,10 +1912,37 @@
       return board;
     }
 
-    // Under a finger: a tile (join it, or stack on its face) or open ground (the nearest home address).
-    function hexUnder(x, y) {
-      for (const t of board.tiles) if (t.placed && pointInConvex([x, y], t.placed.hull)) return [t.q, t.r];
-      return screenToHex(x, y);
+    // A word dropped by the hand. Onto another box: it joins it (a like-meme stacks on its face).
+    // Onto open ground: it lives exactly where it was put, nudged only as far as it must be.
+    function freshKey() {
+      const used = new Set(getWorld().memes.map(m => m.q + "," + m.r));
+      for (let q = 1000; ; q++) if (!used.has(q + ",0")) return [q, 0];
+    }
+    function dropMeme(id, px, py, dx, dy) {
+      const m = getMeme(id);
+      const it = board.byId.get(id);
+      if (!m || !it || it.hidden) return;
+      const met = getMetrics();
+      const target = board.tiles.find(t => t !== it.tile && t.cur && pointInConvex([px, py], t.cur.hull));
+      if (target) {
+        m.q = target.q; m.r = target.r;
+        state.lastDrop = null;
+      } else {
+        const alone = it.tile.faces.person.length + it.tile.faces.thing.length + it.tile.faces.place.length === 1;
+        if (!alone) { const k = freshKey(); m.q = k[0]; m.r = k[1]; }
+        const left = it.pos.left + dx, top = it.pos.top + dy;
+        let ax, ay;
+        if (it.kind === "person") { ax = left + it.w / 2; ay = top; }
+        else if (it.kind === "thing") { ax = left + it.w + 10; ay = top + it.w * SLANT; }
+        else { ax = left - 10; ay = top; }
+        const places = state.anchors[state.worldId] || (state.anchors[state.worldId] = {});
+        places[m.q + "," + m.r] = [Math.round(ax), Math.round(ay - met.fieldTop)];
+        state.lastDrop = m.q + "," + m.r;
+      }
+      playTick("lock");
+      saveState();
+      renderWords();
+      renderSVG();
     }
 
     function triggerExtend(m) {
@@ -1964,7 +2070,7 @@
     }
 
     /* ========================================================================
-       12. SVG LAYER: SCENE TILES ON THE EQUATOR & THREADS ON THE GRID
+       12. SVG LAYER: SCENE CUBES ON THE BIG CIRCLE & THE PLOT (VERBS)
        ======================================================================== */
     function svgNode(tag, attrs = {}) {
       const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -1972,73 +2078,49 @@
       return n;
     }
 
-    // A scene on the equator is the same tile in miniature: front = its people, left = its things,
-    // right = its places. Each face is split into one strip per member; a thread lands on the
-    // bottom edge of its strip, coming up from the board (outer side strips may also be entered from the side).
-    function prismGeom(sc, sx, sy, u, hp) {
-      const yT = sy - hp / 2;
-      const FL = [sx - u, yT], FR = [sx + u, yT];
-      const L = [sx - 2 * u, yT - u * SLANT], R = [sx + 2 * u, yT - u * SLANT];
-      const BL = [sx - u, yT - 2 * u * SLANT], BR = [sx + u, yT - 2 * u * SLANT];
-      const d = p => [p[0], p[1] + hp];
-      const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-      const faces = {
-        thing:  [L, FL, d(FL), d(L)],      // top-left, top-right, bottom-right, bottom-left
-        person: [FL, FR, d(FR), d(FL)],
-        place:  [FR, R, d(R), d(FR)]
-      };
+    // A scene is simply a cube: a hexagon in footprint. Its top holds its people, its left face its
+    // things, its right face its places — one strip per member — and the whole cube turns gold when done.
+    function cubeGeom(sc, sx, sy, s) {
+      const dx = s * C30, dy = s / 2;
+      const C = [sx, sy], T = [sx, sy - s], B = [sx, sy + s];
+      const TL = [sx - dx, sy - dy], BL = [sx - dx, sy + dy];
+      const TR = [sx + dx, sy - dy], BR = [sx + dx, sy + dy];
+      const lerp = (p0, p1, t) => [p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t];
       const byKind = { person: [], place: [], thing: [] };
-      for (const mid of sc.members) {
-        const mm = getMeme(mid);
-        if (mm) byKind[mm.kind].push(mm);
-      }
+      for (const mid of sc.members) { const mm = getMeme(mid); if (mm) byKind[mm.kind].push(mm); }
+      const faces = { person: [C, TL, T, TR], thing: [C, TL, BL, B], place: [C, TR, BR, B] };
       const bands = [];
-      for (const kind of ["thing", "person", "place"]) {
+      for (const kind of ["person", "thing", "place"]) {
         const list = byKind[kind];
-        const [p0, p1, p2, p3] = faces[kind];
+        const [pA, pB, pC, pD] = faces[kind];
         const n = list.length;
         for (let i = 0; i < n; i++) {
-          const t0 = i / n + (i > 0 ? 0.07 : 0.05);
-          const t1 = (i + 1) / n - (i < n - 1 ? 0.07 : 0.05);
-          const tl = lerp(p0, p1, t0), tr = lerp(p0, p1, t1);
-          const bl = lerp(p3, p2, t0), br = lerp(p3, p2, t1);
-          let side = null;
-          if (kind === "thing" && i === 0) side = { dir: 0, x: p0[0], y: (p0[1] + p3[1]) / 2 };
-          if (kind === "place" && i === n - 1) side = { dir: 4, x: p1[0], y: (p1[1] + p2[1]) / 2 };
-          bands.push({
-            kind, id: list[i].id,
-            poly: [lerp(tl, bl, 0.1), lerp(tr, br, 0.1), lerp(tr, br, 0.9), lerp(tl, bl, 0.9)],
-            bl, br, side, port: [(bl[0] + br[0]) / 2, (bl[1] + br[1]) / 2]
-          });
+          const t0 = i / n + (i > 0 ? 0.07 : 0.06), t1 = (i + 1) / n - (i < n - 1 ? 0.07 : 0.06);
+          const q0 = lerp(pA, pD, t0), q1 = lerp(pB, pC, t0), q2 = lerp(pB, pC, t1), q3 = lerp(pA, pD, t1);
+          bands.push({ kind, poly: [lerp(q0, q1, 0.08), lerp(q0, q1, 0.94), lerp(q3, q2, 0.94), lerp(q3, q2, 0.08)] });
         }
       }
-      return { faces, bands, top: [L, BL, BR, R, FR, FL], hull: [L, BL, BR, R, d(R), d(FR), d(FL), d(L)] };
+      return { hex: [T, TR, BR, B, BL, TL], inner: [[C, TL], [C, TR], [C, B]], bands };
     }
 
-    /* LINES ride the grid: vertical, horizontal, and the hexagon's 30° slants. The routing grid is
-       the board's lattice cut eight ways (RX × RY), so one diagonal step is exactly the slant.
-       Two kinds of line, never crossing a word, a scene, a number, or each other:
-         VERBS  — ink, between two memes of the scene at NOW, the verb written beside the line.
-                  They change scene by scene. They never run back up to the scene.
-         THREADS — each meme's own path up to its strip on the scene at NOW, in its kind's colour.
-                  Like-memes stacked on one face share one path. */
+    /* VERBS — the plot. Each link of the scene at NOW sits on the top of the box of the one who acts,
+       right above their name, and runs on the grid (vertical, horizontal, the hexagon's 30° slants) to
+       the one acted on, ending in an arrow. Nouns stay put; as time turns, the verbs are what change.
+       A line never crosses a word, a scene, a number or another line. */
     const RX = LP / 8, RY = (LV / 2) / 8;
     const DIRS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]]; // E SE S SW W NW N NE
     const DCOST = DIRS.map(([dx, dy]) => Math.hypot(dx * RX, dy * RY));
-    const UP = 6;
-    let routeCache = { key: "", lines: [], verbs: [] };
+    let routeCache = { key: "", verbs: [] };
     let AS = null;
 
-    // targets: node indices; wantDir: required arrival direction, or -1 for any.
-    function aStar(occ, cols, rows, gx, gy, sources, targets, wantDir, TURN, allow = []) {
-      const a0 = allow[0] ?? 0, a1 = allow[1] ?? 0;
-      const open = v => v === 0 || v === a0 || v === a1;
+    function aStar(occ, cols, rows, gx, gy, sources, targets, TURN, allow) {
       const N = cols * rows, M = N * 8;
       if (!AS || AS.N !== N) AS = { N, g: new Float32Array(M), prev: new Int32Array(M), seen: new Uint8Array(N), q: new Int32Array(N), tm: new Uint8Array(N) };
       const { g, prev, seen, q, tm } = AS;
-
-      seen.fill(0);
-      tm.fill(0);
+      // Open ground, or the top of a box: a line's own boxes are free to cross, any other box costs extra.
+      const open = v => v === 0 || v <= -1000;
+      const toll = v => (v <= -1000 && !allow.includes(v)) ? 10 : 0;
+      seen.fill(0); tm.fill(0);
       let qh = 0, qt = 0;
       for (const t of targets) { tm[t] = 1; if (!seen[t]) { seen[t] = 1; q[qt++] = t; } }
       while (qh < qt) {
@@ -2051,9 +2133,7 @@
         }
       }
       if (!sources.some(s => seen[s.cell])) return null;
-
-      g.fill(Infinity);
-      prev.fill(-1);
+      g.fill(Infinity); prev.fill(-1);
       let hx = 0, hy = 0, hr = 0;
       for (const t of targets) { hx += gx(t % cols); hy += gy((t / cols) | 0); }
       hx /= targets.length; hy /= targets.length;
@@ -2061,30 +2141,20 @@
       const hf = c => Math.max(0, Math.hypot(gx(c % cols) - hx, gy((c / cols) | 0) - hy) - hr);
       const hk = [], hs = [];
       const push = (f, s) => {
-        let i = hk.length;
-        hk.push(f); hs.push(s);
-        while (i > 0) {
-          const p = (i - 1) >> 1;
-          if (hk[p] <= f) break;
-          hk[i] = hk[p]; hs[i] = hs[p];
-          i = p;
-        }
+        let i = hk.length; hk.push(f); hs.push(s);
+        while (i > 0) { const p = (i - 1) >> 1; if (hk[p] <= f) break; hk[i] = hk[p]; hs[i] = hs[p]; i = p; }
         hk[i] = f; hs[i] = s;
       };
       const pop = () => {
-        const s = hs[0];
-        const lf = hk.pop(), ls = hs.pop();
-        const n = hk.length;
+        const s = hs[0]; const lf = hk.pop(), ls = hs.pop(); const n = hk.length;
         if (n) {
           let i = 0;
           for (;;) {
-            const l = 2 * i + 1, r = l + 1;
-            let m = -1, mf = lf;
+            const l = 2 * i + 1, r = l + 1; let m = -1, mf = lf;
             if (l < n && hk[l] < mf) { m = l; mf = hk[l]; }
             if (r < n && hk[r] < mf) { m = r; mf = hk[r]; }
             if (m < 0) break;
-            hk[i] = hk[m]; hs[i] = hs[m];
-            i = m;
+            hk[i] = hk[m]; hs[i] = hs[m]; i = m;
           }
           hk[i] = lf; hs[i] = ls;
         }
@@ -2097,21 +2167,19 @@
       }
       let goal = -1;
       while (hk.length) {
-        const f = hk[0];
-        const st = pop();
-        const c = st >> 3, d = st & 7;
+        const f = hk[0]; const st = pop(); const c = st >> 3, d = st & 7;
         if (f > g[st] + hf(c) + 1e-4) continue;
-        if (tm[c] && (wantDir < 0 || d === wantDir)) { goal = st; break; }
+        if (tm[c]) { goal = st; break; }
         const cx = c % cols, cy = (c / cols) | 0;
         for (let nd = 0; nd < 8; nd++) {
           const turn = Math.min((nd - d + 8) & 7, (d - nd + 8) & 7);
-          if (turn > 2) continue;                          // no hairpins: at most a right angle
+          if (turn > 2) continue;
           const nx = cx + DIRS[nd][0], ny = cy + DIRS[nd][1];
           if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
           const nc = ny * cols + nx;
           if (!open(occ[nc])) continue;
           const ns = nc * 8 + nd;
-          const cost = g[st] + DCOST[nd] + (turn ? TURN : 0);
+          const cost = g[st] + DCOST[nd] + (turn ? TURN : 0) + toll(occ[nc]);
           if (cost < g[ns]) { g[ns] = cost; prev[ns] = st; push(cost + hf(nc), ns); }
         }
       }
@@ -2121,12 +2189,12 @@
       return cells.reverse();
     }
 
-    function computeRoutes(nowCube, blocks, met) {
+    function computeVerbs(blocks, met) {
       const sc = getScene();
       const oy = (met.fieldTop + 10) % RY;
       const cols = Math.round(W / RX) + 1, rows = Math.ceil((H - oy) / RY) + 1;
       const gx = i => i * RX, gy = j => oy + j * RY;
-      const base = new Int16Array(cols * rows);         // 0 free · -1 blocked · k>0 belongs to word k
+      const occ = new Int16Array(cols * rows);           // 0 open · -1 solid · k>0 belongs to word/verb k · ≤-1000 a box
       const near = (pt, poly, gap) => {
         if (pointInConvex(pt, poly)) return true;
         for (let i = 0; i < poly.length; i++) {
@@ -2138,16 +2206,11 @@
         }
         return false;
       };
-      const stampInto = (arr, poly, val, gap) => {
-        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-        for (const [x, y] of poly) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+      const stamp = (poly, val, gap) => {
+        const [x0, y0, x1, y1] = bboxOf(poly);
         const i0 = Math.max(0, Math.floor((x0 - gap) / RX)), i1 = Math.min(cols - 1, Math.ceil((x1 + gap) / RX));
         const j0 = Math.max(0, Math.floor((y0 - gap - oy) / RY)), j1 = Math.min(rows - 1, Math.ceil((y1 + gap - oy) / RY));
-        for (let j = j0; j <= j1; j++) {
-          for (let i = i0; i <= i1; i++) {
-            if (near([gx(i), gy(j)], poly, gap)) arr[j * cols + i] = val;
-          }
-        }
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (near([gx(i), gy(j)], poly, gap)) occ[j * cols + i] = val;
       };
       const ctr = k => [gx(k % cols), gy((k / cols) | 0)];
       const corners = cells => {
@@ -2157,269 +2220,102 @@
         }
         return pts;
       };
-      const blockPath = (arr, cells) => {
-        for (const c of cells) {
-          const cx = c % cols, cy = (c / cols) | 0;
-          for (let oyy = -1; oyy <= 1; oyy++) {
-            for (let oxx = -1; oxx <= 1; oxx++) {
-              const nx = cx + oxx, ny = cy + oyy;
-              if (nx >= 0 && ny >= 0 && nx < cols && ny < rows) arr[ny * cols + nx] = -1;
-            }
-          }
-        }
-      };
-      // Free nodes touching a word's own edge, each heading straight away from it.
-      const edgeNodes = (arr, owner, allow = 0) => {
+      const edgeNodes = (owner, allow) => {
         const out = [];
-        for (let k = 0; k < arr.length; k++) {
-          if (arr[k] !== 0 && (allow === 0 || arr[k] !== allow)) continue;
+        for (let k = 0; k < occ.length; k++) {
+          const v = occ[k];
+          if (v !== 0 && v > -1000) continue;
           const cx = k % cols, cy = (k / cols) | 0;
           for (const d of [0, 2, 4, 6, 1, 3, 5, 7]) {
             const nx = cx + DIRS[d][0], ny = cy + DIRS[d][1];
             if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
-            if (arr[ny * cols + nx] === owner) { out.push({ cell: k, dir: (d + 4) & 7, toward: d }); break; }
+            if (occ[ny * cols + nx] === owner) { out.push({ cell: k, dir: (d + 4) & 7, toward: d }); break; }
           }
         }
         return out;
       };
-      // Extend the end of a path straight into a word.
-      const stubInto = (pt, toward, quad) => {
+      const stubInto = (pt, toward, poly) => {
         const [dx, dy] = DIRS[toward];
         const len = Math.hypot(dx * RX, dy * RY);
         let px = pt[0], py = pt[1];
-        for (let t = 0; t < 14; t += 0.5) {
+        for (let t = 0; t < 16; t += 0.5) {
           px = pt[0] + dx * RX * t / len; py = pt[1] + dy * RY * t / len;
-          if (pointInConvex([px, py], quad)) break;
+          if (pointInConvex([px, py], poly)) break;
         }
         return [px, py];
       };
 
-      // Tiles: each is its own ground — open to its own lines, solid to everyone else's.
+      // The ground: boxes (open only to their own verbs), words, then everything solid.
       const tileVal = new Map();
-      board.tiles.forEach((t, i) => { if (t.cur) { tileVal.set(t, -(1000 + i)); stampInto(base, t.cur.hull, -(1000 + i), 2); } });
-      // Words: each marks its own edge so a line can leave it.
-      const words = [];
+      board.tiles.forEach((t, i) => { if (t.cur) { tileVal.set(t, -(1000 + i)); stamp(t.cur.hull, -(1000 + i), 2); } });
+      const owners = [];
       const ownerOf = new Map();
       for (const it of board.byId.values()) {
         if (it.hidden || !it.quad) continue;
-        words.push(it);
-        ownerOf.set(it.id, words.length);
-        stampInto(base, it.quad, words.length, 2);
+        owners.push(it.quad);
+        ownerOf.set(it.id, owners.length);
+        stamp(it.quad, owners.length, 2);
       }
-      for (const b of blocks) stampInto(base, b, -1, GAP);
+      for (const b of blocks) stamp(b, -1, GAP);
 
-      // VERBS ON A TILE: two memes of one tile, linked in this scene. The verb sits on the tile's top;
-      // a short ink line runs from each word's top edge up into it. Drawn first, solid to every thread.
+      if (window.__mythdisk) window.__mythdisk.grid = { occ, cols, rows, oy, RX, RY, ownerOf };
       const verbs = [];
-      const labelBoxes0 = [];
-      const tileLinks = [], crossLinks = [];
-      for (const ln of (sc.links || [])) {
-        const ia = board.byId.get(ln[0]), ib = board.byId.get(ln[2]);
-        if (!ia || !ib || ia.hidden || ib.hidden) continue;
-        (ia.tile === ib.tile ? tileLinks : crossLinks).push(ln);
-      }
-      const vh = measureWord("x", FONT_VERB, "verb-word").h;
-      // A word's top edge, as a line from its left end to its right end.
-      const topEdge = it => [it.quad[0], it.quad[1]];
-      const onTop = (it, x) => {
-        const [p, q] = topEdge(it);
-        const cx = Math.max(p[0] + 4, Math.min(q[0] - 4, x));
-        return [cx, p[1] + (q[1] - p[1]) * ((cx - p[0]) / ((q[0] - p[0]) || 1))];
-      };
-      const centreX = it => (it.quad[0][0] + it.quad[1][0]) / 2;
-      for (const [a, verb, b] of tileLinks) {
+      const count = new Map();
+      const links = (sc.links || []).filter(([a, , b]) => {
         const ia = board.byId.get(a), ib = board.byId.get(b);
-        // A bracket: a leg up from each name, a bridge between them, the verb ON the bridge.
-        const lw = measureWord(verb, FONT_VERB, "verb-word").w;
-        const [lt, rt] = centreX(ia) <= centreX(ib) ? [ia, ib] : [ib, ia];
-        let pl = onTop(lt, centreX(lt)), pr = onTop(rt, centreX(rt));
-        if (pr[0] - pl[0] < lw + 18) {                     // give the verb room: legs move apart
-          pl = onTop(lt, pr[0] - lw - 18);
-          pr = onTop(rt, pl[0] + lw + 18);
-        }
-        const by = Math.min(pl[1], pr[1]) - 4 - vh / 2;
-        const mx = (pl[0] + pr[0]) / 2;
-        const box = [mx - lw / 2 - 3, by - vh / 2, mx + lw / 2 + 3, by + vh / 2];
-        const bracket = [pl, [pl[0], by], [pr[0], by], pr];
-        verbs.push({ verb, pts: bracket, box, inline: true });
-        labelBoxes0.push(rectPoly(box[0], box[1], box[2], box[3]));
-        stampInto(base, rectPoly(box[0], box[1], box[2], box[3]), -1, GAP);
-        for (let i = 0; i < bracket.length - 1; i++) {
-          const [s, e] = [bracket[i], bracket[i + 1]];
-          stampInto(base, [[Math.min(s[0], e[0]) - 0.5, Math.min(s[1], e[1]) - 0.5], [Math.max(s[0], e[0]) + 0.5, Math.min(s[1], e[1]) - 0.5],
-            [Math.max(s[0], e[0]) + 0.5, Math.max(s[1], e[1]) + 0.5], [Math.min(s[0], e[0]) - 0.5, Math.max(s[1], e[1]) + 0.5]], -1, 2);
-        }
-      }
-
-      // THREADS: one path per meme (one per stack of like-memes) up to a strip of its kind on the scene.
-      // Strips of one kind wear one colour, so a thread takes whichever free strip it can reach without crossing.
-      const jobs = [];
-      for (const id of sc.members) {
-        const it = board.byId.get(id);
-        if (!it || it.hidden || !ownerOf.get(id)) continue;
-        const stackLead = it.tile.faces[it.kind].find(m => sc.members.includes(m.id));
-        if (stackLead && stackLead.id !== id) continue;           // stacked under a like-meme: shares its path
-        const face = nowCube.geom.bands.filter(bd => bd.kind === it.kind);
-        if (!face.length) continue;
-        const word = words[ownerOf.get(id) - 1];
-        const fx = face.reduce((s, bd) => s + bd.port[0], 0) / face.length, fy = face[0].port[1];
-        const cxw = word.quad.reduce((s, p) => s + p[0], 0) / 4, cyw = word.quad.reduce((s, p) => s + p[1], 0) / 4;
-        jobs.push({ id, kind: it.kind, word, owner: ownerOf.get(id), dist: Math.hypot(cxw - fx, cyw - fy) });
-      }
-      jobs.sort((a, b) => a.dist - b.dist);
-
-      const upTarget = (occ, band) => {
-        const ti = Math.round(band.port[0] / RX);
-        for (let j = Math.ceil((band.port[1] + GAP + RY - oy) / RY); j < rows && gy(j) < band.port[1] + 24; j++) {
-          const k = j * cols + ti;
-          if (occ[k] === 0) return k;
-        }
-        return -1;
-      };
-      const sideTarget = (occ, band) => {
-        if (!band.side) return -1;
-        const tj = Math.round((band.side.y - oy) / RY);
-        const sgn = band.side.dir === 0 ? -1 : 1;
-        for (let i = Math.round(band.side.x / RX) + sgn * 2; i >= 0 && i < cols && Math.abs(gx(i) - band.side.x) < 24; i += sgn) {
-          const k = tj * cols + i;
-          if (occ[k] === 0) return k;
-        }
-        return -1;
-      };
-
-      const runOnce = (order, TURN, start) => {
-        const occ = start.slice();
-        const lines = [], failed = [];
-        const taken = new Set();
-        for (const job of order) {
-          const { word, owner } = job;
-          const own = tileVal.get(word.tile) || 0;
-          const sources = edgeNodes(occ, owner, own);
-          const free = nowCube.geom.bands.filter(bd => bd.kind === job.kind && !taken.has(bd));
-          if (!sources.length || !free.length) { failed.push(job); continue; }
-          // From below, onto any free strip of its kind ...
-          const ups = new Map();
-          for (const bd of free) { const k = upTarget(occ, bd); if (k >= 0 && !ups.has(k)) ups.set(k, bd); }
-          let cells = ups.size ? aStar(occ, cols, rows, gx, gy, sources, [...ups.keys()], UP, TURN, [own]) : null;
-          let band = cells ? ups.get(cells[cells.length - 1]) : null, how = "up";
-          // ... or in from the side, onto an outer strip.
-          if (!cells) {
-            for (const bd of free) {
-              const k = sideTarget(occ, bd);
-              if (k < 0) continue;
-              cells = aStar(occ, cols, rows, gx, gy, sources, [k], bd.side.dir, TURN, [own]);
-              if (cells) { band = bd; how = "side"; break; }
+        return ia && ib && !ia.hidden && !ib.hidden;
+      });
+      // Every verb's word goes down first, on its box, so no line can take its place.
+      const placedLabels = links.map(([a, verb]) => {
+        const ia = board.byId.get(a);
+        const i = count.get(a) || 0; count.set(a, i + 1);
+        const w = measureWord(verb, FONT_VERB, "verb-word").w;
+        const box = verbRect(ia, w, i);
+        const poly = rectPoly(box[0], box[1], box[2], box[3]);
+        owners.push(poly);
+        const own = owners.length;
+        stamp(poly, own, 2);
+        // the leg: from the actor's name straight up into its verb
+        const q = ia.quad, mx = (q[0][0] + q[1][0]) / 2, top = Math.min(q[0][1], q[1][1]);
+        const leg = [[mx, top], [mx, box[3]]];
+        stamp(rectPoly(mx - 0.5, box[3], mx + 0.5, top), -1, 2);
+        return { box, own, leg, poly };
+      });
+      // Then the lines, shortest first, each from its verb to the one acted on.
+      const order = links.map((ln, i) => {
+        const ib = board.byId.get(ln[2]);
+        const L = placedLabels[i];
+        const cxw = ib.quad.reduce((s, p) => s + p[0], 0) / ib.quad.length, cyw = ib.quad.reduce((s, p) => s + p[1], 0) / ib.quad.length;
+        return { i, d: Math.hypot((L.box[0] + L.box[2]) / 2 - cxw, (L.box[1] + L.box[3]) / 2 - cyw) };
+      }).sort((a, b) => a.d - b.d);
+      for (const { i } of order) {
+        const [a, verb, b] = links[i];
+        const L = placedLabels[i];
+        const ia = board.byId.get(a), ib = board.byId.get(b);
+        const allow = [tileVal.get(ia.tile) || 0, tileVal.get(ib.tile) || 0];
+        const sources = edgeNodes(L.own, allow);
+        const targets = edgeNodes(ownerOf.get(b), allow);
+        let pts = null;
+        if (sources.length && targets.length) {
+          const cells = aStar(occ, cols, rows, gx, gy, sources, targets.map(t => t.cell), 24, allow);
+          if (cells) {
+            pts = corners(cells);
+            const src = sources.find(s => s.cell === cells[0]);
+            const dst = targets.find(s => s.cell === cells[cells.length - 1]);
+            if (src) pts.unshift(stubInto(pts[0], src.toward, L.poly));
+            if (dst) pts.push(stubInto(pts[pts.length - 1], dst.toward, ib.quad));
+            for (const c of cells) {
+              const cx = c % cols, cy = (c / cols) | 0;
+              for (let oyy = -1; oyy <= 1; oyy++) for (let oxx = -1; oxx <= 1; oxx++) {
+                const nx = cx + oxx, ny = cy + oyy;
+                if (nx >= 0 && ny >= 0 && nx < cols && ny < rows && occ[ny * cols + nx] <= 0) occ[ny * cols + nx] = -1;
+              }
             }
           }
-          if (!cells) { failed.push(job); continue; }
-          taken.add(band);
-          const pts = corners(cells);
-          const src = sources.find(s => s.cell === cells[0]);
-          if (src) pts.unshift(stubInto(pts[0], src.toward, word.quad));
-          const [ex, ey] = pts[pts.length - 1];
-          if (how === "side") {
-            pts.push([band.side.x, ey]);
-          } else {
-            const { bl, br } = band;
-            const tt = Math.max(0, Math.min(1, (ex - bl[0]) / ((br[0] - bl[0]) || 1)));
-            pts.push([ex, bl[1] + (br[1] - bl[1]) * tt]);
-          }
-          lines.push({ kind: job.kind, id: job.id, pts });
-          blockPath(occ, cells);
         }
-        return { lines, failed, occ };
-      };
-
-      // Stiff threads first (a bend costs 60px of line: they go round, never stairstep).
-      // If one is shut out, it picks first, and only then may threads bend tighter. Keep the best pass.
-      const threadPasses = (start) => {
-        let order = jobs.slice();
-        let best = null;
-        for (const turn of [60, 60, 18, 18]) {
-          const res = runOnce(order, turn, start);
-          if (!best || res.lines.length > best.lines.length) best = res;
-          if (!res.failed.length) break;
-          order = [...res.failed, ...order.filter(j => !res.failed.includes(j))];
-        }
-        return best || { lines: [], occ: start.slice() };
-      };
-
-      // VERBS between tiles: the scene's own links between its memes, ink, each with its word beside it.
-      const crossVerbs = (base2) => {
-      const out = [];
-      const labelBoxes = labelBoxes0.slice();
-      const wordQuads = words.map(w => w.quad);
-      const labelFits = (r) => {
-        if (r[0] < 4 || r[2] > W - 4 || r[1] < (state.pulledUp ? 104 : 240) || r[3] > H - 4) return false;
-        const poly = rectPoly(r[0], r[1], r[2], r[3]);
-        for (const q of wordQuads) if (!polysApart(poly, q, 2)) return false;
-        for (const b of blocks) if (!polysApart(poly, b, 2)) return false;
-        for (const b of labelBoxes) if (!polysApart(poly, b, 3)) return false;
-        const i0 = Math.max(0, Math.floor((r[0] - 2) / RX)), i1 = Math.min(cols - 1, Math.ceil((r[2] + 2) / RX));
-        const j0 = Math.max(0, Math.floor((r[1] - 2 - oy) / RY)), j1 = Math.min(rows - 1, Math.ceil((r[3] + 2 - oy) / RY));
-        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const v = base2[j * cols + i]; if (v === -1 || v > 0) return false; }
-        return true;
-      };
-      for (const [a, verb, b] of crossLinks) {
-        const oa = ownerOf.get(a), ob = ownerOf.get(b);
-        if (!oa || !ob) continue;
-        const ta = tileVal.get(words[oa - 1].tile) || 0, tb = tileVal.get(words[ob - 1].tile) || 0;
-        const sources = edgeNodes(base2, oa, ta);
-        const targetsList = edgeNodes(base2, ob, tb);
-        if (!sources.length || !targetsList.length) continue;
-        const cells = aStar(base2, cols, rows, gx, gy, sources, targetsList.map(t => t.cell), -1, 30, [ta, tb]);
-        if (!cells) continue;
-        const pts = corners(cells);
-        const src = sources.find(s => s.cell === cells[0]);
-        const dst = targetsList.find(s => s.cell === cells[cells.length - 1]);
-        if (src) pts.unshift(stubInto(pts[0], src.toward, words[oa - 1].quad));
-        if (dst) pts.push(stubInto(pts[pts.length - 1], dst.toward, words[ob - 1].quad));
-        // The verb sits beside the longest straight run of its line.
-        const lab = measureWord(verb, FONT_VERB, "verb-word");
-        const segs = [];
-        for (let i = 0; i < pts.length - 1; i++) segs.push([pts[i], pts[i + 1]]);
-        segs.sort((s, t) => Math.hypot(t[1][0] - t[0][0], t[1][1] - t[0][1]) - Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1]));
-        let box = null, inline = false;
-        for (const [p, q] of segs) {                  // on the line: a flat run long enough to carry the word
-          if (Math.abs(q[1] - p[1]) > 0.5 || Math.abs(q[0] - p[0]) < lab.w + 14) continue;
-          const mx = (p[0] + q[0]) / 2, my = p[1];
-          const r = [mx - lab.w / 2 - 3, my - lab.h / 2, mx + lab.w / 2 + 3, my + lab.h / 2];
-          if (labelFits(r)) { box = r; inline = true; break; }
-        }
-        if (!box) for (const [p, q] of segs) {
-          const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2;
-          const vertical = Math.abs(q[0] - p[0]) < 0.5;
-          const tries = vertical
-            ? [[mx + 4, my - lab.h / 2], [mx - 4 - lab.w, my - lab.h / 2]]
-            : [[mx - lab.w / 2, my - lab.h - 4], [mx - lab.w / 2, my + 4]];
-          for (const [lx, ly] of tries) {
-            const r = [lx, ly, lx + lab.w, ly + lab.h];
-            if (labelFits(r)) { box = r; break; }
-          }
-          if (box) break;
-        }
-        if (!box) {                                   // no clear spot beside the line: the verb stands at its middle
-          const [p, q] = segs[0];
-          const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2;
-          box = [mx - lab.w / 2, my - lab.h - 4, mx + lab.w / 2, my - 4];
-        }
-        labelBoxes.push(rectPoly(box[0], box[1], box[2], box[3]));
-        out.push({ verb, pts, box, inline });
-        blockPath(base2, cells);
-        stampInto(base2, rectPoly(box[0], box[1], box[2], box[3]), -1, GAP);
+        verbs.push({ verb, box: L.box, leg: L.leg, pts });
       }
-      return out;
-      };
-
-      // Two plans: threads first, or verbs first. Keep the one that draws more; on a tie, the verbs win.
-      const planT = threadPasses(base);
-      const verbsT = crossVerbs(planT.occ);
-      const occV = base.slice();
-      const verbsV = crossVerbs(occV);
-      const planV = threadPasses(occV);
-      const useV = planV.lines.length + verbsV.length >= planT.lines.length + verbsT.length;
-      const plan = useV ? planV : planT;
-      return { lines: plan.lines, verbs: verbs.concat(useV ? verbsV : verbsT), wantThreads: jobs.length };
+      return verbs;
     }
 
     function renderSVG() {
@@ -2430,11 +2326,13 @@
       const step = sceneStep();
       const ink = state.dark ? "#FFFFFF" : "#000000";
       const paper = state.dark ? "#000000" : "#FFFFFF";
+      const edge = state.dark ? "#4a4a4a" : "#b4b4b4";
       const pt = p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
-      const settled = state.isLocked && Math.abs(state.wheelAngle) < 0.002;
+      const holding = state.drag && state.drag.type === "meme" && state.drag.moved;
+      const settled = state.isLocked && Math.abs(state.wheelAngle) < 0.002 && !holding;
 
       layoutBoard();
-      // Every scene on the equator. Toward NOW: larger, solider. Toward the past and the future: smaller, fainter, crowded.
+      // The scenes ride a circle bigger than the glass: a few in view, the rest round the back of time.
       const cubes = [];
       w.scenes.forEach((sc, idx) => {
         let diff = idx - state.activeIdx;
@@ -2442,47 +2340,50 @@
         if (diff < -total / 2) diff += total;
         const lon = diff * step + state.wheelAngle;
         const p = project(lon, 0, met);
-        if (p.z <= 0.03) return;                        // behind the globe: not yet, or long gone
-        const k = p.z / COS_T;                          // 1 at NOW → 0 at the horizon
-        const k6 = Math.pow(k, 6);
-        const u = 4 + 18 * k6, hp = 6 + 14 * k6;
-        cubes.push({ sc, idx, lon, p, k, geom: prismGeom(sc, p.x, p.y, u, hp) });
+        if (p.z <= 0.03 || p.x < -40 || p.x > W + 40) return;
+        const k = p.z / COS_T;
+        const s = 7 + 15 * Math.pow(k, 6);
+        cubes.push({ sc, idx, lon, p, k, s, geom: cubeGeom(sc, p.x, p.y, s) });
       });
-      cubes.sort((a, b) => a.k - b.k);                  // far first, NOW last, on top
+      cubes.sort((a, b) => a.k - b.k);
 
-      // Numbers ride one parallel above the equator. The NOW window never moves: the story passes through it.
-      const nowL = project(0, LABEL_LAT, met);
+      const NOW_S = 22;
+      const nowL = { x: met.cx, y: met.nowY - NOW_S - 14 };
       const labels = [];
       for (const c of cubes) {
         if (c.idx === state.activeIdx || c.k < 0.5) continue;
-        const L = project(c.lon, LABEL_LAT, met);
-        labels.push({ x: L.x, y: L.y, c });
+        labels.push({ x: c.p.x, y: c.p.y - c.s - 12, c });
       }
 
+      // THE PLOT: the verbs of the scene at NOW.
       const lineGroup = svgNode("g");
       svgEl.appendChild(lineGroup);
-      const nowCube = cubes.find(c => c.idx === state.activeIdx);
-      if (settled && nowCube) {
-        const key = [board.nowKey, H, state.pulledUp ? 1 : 0, total, state.dark ? 1 : 0].join("#");
+      if (settled) {
+        const key = [board.nowKey, H, state.pulledUp ? 1 : 0, total].join("#");
         if (routeCache.key !== key) {
           const topClip = state.pulledUp ? 104 : 240;
           const blocks = [rectPoly(0, 0, W, topClip), rectPoly(0, 0, 3, H), rectPoly(W - 3, 0, W, H), rectPoly(0, H - 3, W, H)];
           const rr = runnerRect();
           blocks.push(rectPoly(rr[0], rr[1], rr[2], rr[3]));
-          for (const c of cubes) blocks.push(c.geom.hull);
+          for (const c of cubes) blocks.push(c.geom.hex);
           for (const L of labels) blocks.push(rectPoly(L.x - 14, L.y - 7, L.x + 14, L.y + 5));
           blocks.push(rectPoly(nowL.x - 14, nowL.y - 7, nowL.x + 14, nowL.y + 5));
-          routeCache = { key, ...computeRoutes(nowCube, blocks, met) };
+          routeCache = { key, verbs: computeVerbs(blocks, met) };
         }
         for (const v of routeCache.verbs) {
-          if (v.pts) lineGroup.appendChild(svgNode("polyline", {
-            points: v.pts.map(pt).join(" "), fill: "none", stroke: ink, "stroke-width": 1,
-            "stroke-linejoin": "miter", "stroke-linecap": "butt"
+          const line = (pts) => lineGroup.appendChild(svgNode("polyline", {
+            points: pts.map(pt).join(" "), fill: "none", stroke: ink, "stroke-width": 1, "stroke-linejoin": "miter", "stroke-linecap": "butt"
           }));
-          if (!v.verb) continue;
-          if (v.inline) lineGroup.appendChild(svgNode("rect", {
-            x: v.box[0].toFixed(1), y: (v.box[1] + 2).toFixed(1), width: (v.box[2] - v.box[0]).toFixed(1), height: (v.box[3] - v.box[1] - 4).toFixed(1), fill: paper
-          }));
+          line(v.leg);
+          if (v.pts && v.pts.length > 1) {
+            line(v.pts);
+            // the arrow: onto the one acted on
+            const [p, q] = [v.pts[v.pts.length - 2], v.pts[v.pts.length - 1]];
+            const ang = Math.atan2(q[1] - p[1], q[0] - p[0]);
+            const a1 = [q[0] - 6 * Math.cos(ang - 0.45), q[1] - 6 * Math.sin(ang - 0.45)];
+            const a2 = [q[0] - 6 * Math.cos(ang + 0.45), q[1] - 6 * Math.sin(ang + 0.45)];
+            lineGroup.appendChild(svgNode("polygon", { points: [q, a1, a2].map(pt).join(" "), fill: ink }));
+          }
           const t = svgNode("text", {
             x: ((v.box[0] + v.box[2]) / 2).toFixed(1), y: ((v.box[1] + v.box[3]) / 2 + 1).toFixed(1),
             "text-anchor": "middle", "dominant-baseline": "middle", fill: ink,
@@ -2491,12 +2392,6 @@
           t.textContent = v.verb;
           lineGroup.appendChild(t);
         }
-        for (const line of routeCache.lines) {
-          lineGroup.appendChild(svgNode("polyline", {
-            points: line.pts.map(pt).join(" "), fill: "none", stroke: COLORS[line.kind], "stroke-width": 1.5,
-            "stroke-linejoin": "miter", "stroke-linecap": "butt"
-          }));
-        }
       }
 
       const cubeGroup = svgNode("g");
@@ -2504,34 +2399,20 @@
       for (const c of cubes) {
         const isNow = c.idx === state.activeIdx && Math.abs(state.wheelAngle) < step * 0.35;
         const gold = isGold(c.sc.id);
-        const g = svgNode("g", { class: "scene-hit", opacity: (0.22 + 0.78 * c.k * c.k).toFixed(2) });
-        g.appendChild(svgNode("circle", { cx: c.p.x, cy: c.p.y, r: 14 + 14 * c.k, fill: "transparent" }));
-        g.appendChild(svgNode("polygon", { points: c.geom.hull.map(pt).join(" "), fill: gold ? COLORS.gold : paper }));
-        if (!gold) {
-          for (const b of c.geom.bands) {
-            g.appendChild(svgNode("polygon", { points: b.poly.map(pt).join(" "), fill: COLORS[b.kind] }));
-          }
-        }
-        // the same faint outline a tile wears on the board: one object, one shape
-        const edge = state.dark ? "#4a4a4a" : "#b4b4b4";
-        const [L, BL, BR, R, FR, FL] = c.geom.top;
-        const hpx = c.geom.hull[4][1] - R[1];
-        const dn = p => [p[0], p[1] + hpx];
-        g.appendChild(svgNode("polygon", { points: c.geom.top.map(pt).join(" "), fill: "none", stroke: edge, "stroke-width": 1 }));
-        g.appendChild(svgNode("polyline", { points: [L, dn(L), dn(FL), dn(FR), dn(R), R].map(pt).join(" "), fill: "none", stroke: edge, "stroke-width": 1 }));
-        for (const p of [FL, FR]) g.appendChild(svgNode("polyline", { points: [p, dn(p)].map(pt).join(" "), fill: "none", stroke: edge, "stroke-width": 1 }));
+        const g = svgNode("g", { class: "scene-hit", opacity: (0.25 + 0.75 * c.k * c.k).toFixed(2) });
+        g.appendChild(svgNode("circle", { cx: c.p.x, cy: c.p.y, r: c.s + 12, fill: "transparent" }));
+        g.appendChild(svgNode("polygon", { points: c.geom.hex.map(pt).join(" "), fill: gold ? COLORS.gold : paper }));
+        if (!gold) for (const b of c.geom.bands) g.appendChild(svgNode("polygon", { points: b.poly.map(pt).join(" "), fill: COLORS[b.kind] }));
+        g.appendChild(svgNode("polygon", { points: c.geom.hex.map(pt).join(" "), fill: "none", stroke: edge, "stroke-width": 1 }));
+        for (const [p, q] of c.geom.inner) g.appendChild(svgNode("polyline", { points: [p, q].map(pt).join(" "), fill: "none", stroke: edge, "stroke-width": 1 }));
         g.addEventListener("pointerdown", (e) => startWheelDrag(e, c.idx, isNow));
         cubeGroup.appendChild(g);
       }
 
       for (const L of labels) {
         const txt = svgNode("text", {
-          x: L.x.toFixed(1), y: (L.y + 2).toFixed(1),
-          "text-anchor": "middle",
-          fill: ink,
-          opacity: (0.3 + 0.7 * L.c.k * L.c.k).toFixed(2),
-          "font-family": '"Press Start 2P", monospace',
-          "font-size": "7px"
+          x: L.x.toFixed(1), y: (L.y + 2).toFixed(1), "text-anchor": "middle", fill: ink,
+          opacity: (0.3 + 0.7 * L.c.k * L.c.k).toFixed(2), "font-family": '"Press Start 2P", monospace', "font-size": "7px"
         });
         txt.textContent = L.c.sc.id;
         cubeGroup.appendChild(txt);
@@ -2539,22 +2420,15 @@
 
       svgEl.appendChild(svgNode("rect", { x: (nowL.x - 14).toFixed(1), y: (nowL.y - 7).toFixed(1), width: 28, height: 12, fill: ink }));
       const nowTxt = svgNode("text", {
-        x: nowL.x.toFixed(1), y: (nowL.y + 2).toFixed(1),
-        "text-anchor": "middle",
-        fill: paper,
-        "font-family": '"Press Start 2P", monospace',
-        "font-size": "7px"
+        x: nowL.x.toFixed(1), y: (nowL.y + 2).toFixed(1), "text-anchor": "middle", fill: paper,
+        "font-family": '"Press Start 2P", monospace', "font-size": "7px"
       });
       nowTxt.textContent = getScene().id;
       svgEl.appendChild(nowTxt);
 
-      // Gold pixel spark flying from the NOW scene into the Runner
       if (state.spark) {
         svgEl.appendChild(svgNode("rect", {
-          x: Math.round(state.spark.x - 4),
-          y: Math.round(state.spark.y - 4),
-          width: 8, height: 8,
-          fill: COLORS.gold
+          x: Math.round(state.spark.x - 4), y: Math.round(state.spark.y - 4), width: 8, height: 8, fill: COLORS.gold
         }));
       }
     }
@@ -2760,17 +2634,13 @@
         if (!state.drag.moved && Math.hypot(pt.x - state.drag.startX, pt.y - state.drag.startY) > 6) {
           state.drag.moved = true;
           state.selectedMemeId = m.id;
+          renderSVG();                                   // the verbs step aside while a word is in the hand
         }
         if (state.drag.moved) {
-          const [tq, tr] = hexUnder(pt.x, pt.y);
-          if (m.q !== tq || m.r !== tr) {
-            m.q = tq;
-            m.r = tr;
-            playTick("detent");
-            saveState();
-            renderWords();
-            renderSVG();
-          }
+          const el = memeEls.get(m.id);
+          if (el) el.style.translate = `${Math.round(pt.x - state.drag.startX)}px ${Math.round(pt.y - state.drag.startY)}px`;
+          state.drag.lastX = pt.x;
+          state.drag.lastY = pt.y;
         }
       }
     });
@@ -2818,8 +2688,10 @@
         renderWords();
         renderSVG();
       } else if (d.type === "meme") {
-        renderWords();
-        renderSVG();
+        const el = memeEls.get(d.id);
+        if (el) el.style.translate = "";
+        const lx = d.lastX ?? d.startX, ly = d.lastY ?? d.startY;
+        dropMeme(d.id, lx, ly, lx - d.startX, ly - d.startY);
       }
     });
 
@@ -3242,7 +3114,7 @@
           loadWorld(wid);
           state.activeIdx = idx; state.wheelAngle = 0; state.wheelVel = 0; state.isLocked = true;
           renderHeader(); renderWords(); renderSVG();
-          return routeCache.lines.map(l => l.id);
+          return routeCache.verbs.map(v => v.verb + (v.pts ? "" : " (no line)"));
         },
         sweep() {
           const out = [];
@@ -3252,11 +3124,10 @@
               state.activeIdx = idx; state.wheelAngle = 0; state.wheelVel = 0; state.isLocked = true;
               const t = performance.now();
               renderHeader(); renderWords(); renderSVG();
-              const want = routeCache.wantThreads || 0;
               const verbsWant = (sc.links || []).filter(([a, , b]) => board.byId.get(a) && !board.byId.get(a).hidden && board.byId.get(b) && !board.byId.get(b).hidden).length;
               const hidden = [...board.byId.values()].filter(v => v.hidden).length;
               const short = [...board.byId.values()].filter(v => !v.hidden && v.text !== getMeme(v.id).name).map(v => v.text);
-              out.push({ world: wid, scene: sc.id, threads: routeCache.lines.length, want, verbs: routeCache.verbs.filter(v => v.verb).length, verbsWant, hidden, short, ms: Math.round(performance.now() - t) });
+              out.push({ world: wid, scene: sc.id, verbs: routeCache.verbs.filter(v => v.pts).length, verbsWant, hidden, short, ms: Math.round(performance.now() - t) });
             });
           }
           loadWorld("starwars");
