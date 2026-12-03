@@ -1,0 +1,2416 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>MythyMyth — System 1.0</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================================
+       MINIMALIST 1.0 / SYSTEM 1.0 — PAPER & INK
+       Zero boxes, zero borders, zero outlines, zero shadows, zero gradients,
+       zero rounded corners, zero blur, zero brown. Hard square pixels only.
+       ========================================================================== */
+    :root {
+      --paper: #FFFFFF;
+      --ink: #000000;
+      --dim: #666666;
+      --faint: #c6c6c6;
+      --person: #FA8072;
+      --place: #12d6a0;
+      --thing: #B07CFF;
+      --gold: #FFA512;
+      --font-title: "Silkscreen", "Courier New", monospace;
+      --font-body: "VT323", "Courier New", monospace;
+      --font-num: "Press Start 2P", "Courier New", monospace;
+    }
+
+    html.dark {
+      --paper: #000000;
+      --ink: #FFFFFF;
+      --dim: #888888;
+      --faint: #3a3a3a;
+    }
+
+    * {
+      box-sizing: border-box;
+      border: 0;
+      outline: 0;
+      box-shadow: none;
+      border-radius: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #0a0a0a;
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 18px;
+      line-height: 1.25;
+      -webkit-font-smoothing: none;
+      -moz-osx-font-smoothing: grayscale;
+      font-smooth: never;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    ::selection {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    /* STRICT 390x844 iPHONE FRAME (centered on desktop, edge-to-edge on mobile) */
+    #phone {
+      position: relative;
+      width: 390px;
+      height: 844px;
+      max-width: 100vw;
+      max-height: 100vh;
+      background: var(--paper);
+      color: var(--ink);
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    @media (max-width: 430px) and (max-height: 932px) {
+      html, body {
+        background: var(--paper);
+      }
+      #phone {
+        width: 100vw;
+        height: 100vh;
+      }
+    }
+
+    /* ==========================================================================
+       1. TOP BAR (y: 12px..40px) — 3 PIXEL PROJECT ICONS + MOON/SUN TOGGLE
+       ========================================================================== */
+    #project-bar {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      z-index: 220;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .proj-btn {
+      width: 24px;
+      height: 24px;
+      padding: 3px;
+      margin: 0;
+      background: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.35;
+    }
+
+    .proj-btn.active {
+      opacity: 1;
+    }
+
+    .proj-btn canvas {
+      width: 18px;
+      height: 18px;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      display: block;
+    }
+
+    #theme-btn {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      width: 24px;
+      height: 24px;
+      padding: 2px;
+      margin: 0;
+      background: none;
+      cursor: pointer;
+      z-index: 220;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #theme-btn canvas {
+      width: 20px;
+      height: 20px;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      display: block;
+    }
+
+    /* Minimalist 1.0 Back Button (when pulled up or in overlays) */
+    #dock-back-btn {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      z-index: 240;
+      display: none;
+      background: none;
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 20px;
+      padding: 0 4px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    #dock-back-btn.visible {
+      display: inline-block;
+    }
+
+    #dock-back-btn:hover {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    /* ==========================================================================
+       2. GENEROUS TOP TITLE & PLOT PROSE AREA (y: 46px..235px)
+       ========================================================================== */
+    #top-prose {
+      position: absolute;
+      top: 46px;
+      left: 16px;
+      right: 16px;
+      height: 192px;
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding-bottom: 28px;
+      scrollbar-width: none;
+      touch-action: pan-y;
+      -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 76%, rgba(0,0,0,0.45) 90%, transparent 100%);
+      mask-image: linear-gradient(to bottom, #000 0%, #000 76%, rgba(0,0,0,0.45) 90%, transparent 100%);
+    }
+
+    #top-prose::-webkit-scrollbar {
+      display: none;
+    }
+
+    #top-prose.hidden {
+      display: none;
+    }
+
+    #page-title {
+      font-family: var(--font-title);
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1.05;
+      margin: 0 0 4px 0;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+
+    #slice-sub {
+      font-family: var(--font-body);
+      font-size: 17px;
+      line-height: 1.1;
+      margin: 0 0 12px 0;
+      color: var(--dim);
+      letter-spacing: 0.04em;
+    }
+
+    #scene-title {
+      font-family: var(--font-title);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.25;
+      margin: 0 0 6px 0;
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-block;
+      align-self: flex-start;
+      padding: 2px 4px 2px 0;
+    }
+
+    #scene-title:hover {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    #scene-title.is-gold {
+      color: var(--gold);
+    }
+
+    #intent-line {
+      font-family: var(--font-body);
+      font-size: 19px;
+      line-height: 1.2;
+      margin: 0 0 6px 0;
+      color: var(--ink);
+    }
+
+    #intent-line .c-person { color: var(--person); }
+    #intent-line .c-place  { color: var(--place); }
+    #intent-line .c-thing  { color: var(--thing); }
+
+    #beat-prose {
+      font-family: var(--font-body);
+      font-size: 17px;
+      line-height: 1.25;
+      margin: 0;
+      color: var(--dim);
+    }
+
+    /* ==========================================================================
+       3. CANVAS & SVG LAYERS (GLOBE, HASHES, SCENE CUBES, TESSERACT THREADS)
+       ========================================================================== */
+    #geo-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      touch-action: none;
+    }
+
+    #svg-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 25;
+      shape-rendering: crispEdges;
+      pointer-events: none;
+    }
+
+    #svg-layer .scene-hit {
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    /* ==========================================================================
+       4. FIXED ISOMETRIC HEX WORD LAYER
+       ========================================================================== */
+    #word-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      pointer-events: none;
+    }
+
+    .meme-word {
+      position: absolute;
+      left: 0;
+      top: 0;
+      font-family: var(--font-title);
+      font-weight: 700;
+      line-height: 1;
+      white-space: nowrap;
+      pointer-events: auto;
+      cursor: grab;
+      padding: 2px 3px;
+      -webkit-font-smoothing: none;
+      color: transparent;
+      -webkit-text-stroke: 1.2px var(--kind-color);
+      paint-order: stroke fill;
+      letter-spacing: -0.02em;
+      touch-action: none;
+    }
+
+    .meme-word::before {
+      content: attr(data-text);
+      position: absolute;
+      left: 3px;
+      top: 2px;
+      color: transparent;
+      -webkit-text-stroke: 1.2px var(--kind-color);
+      opacity: 0.22;
+      transform: translate(0px, 2px);
+      pointer-events: none;
+    }
+
+    .meme-word.dragging {
+      cursor: grabbing;
+      z-index: 190;
+    }
+
+    .meme-word.filled {
+      color: var(--kind-color);
+      -webkit-text-stroke: 0px transparent;
+    }
+
+    .meme-word.filled::before {
+      color: var(--kind-color);
+      -webkit-text-stroke: 0px transparent;
+      opacity: 0.28;
+    }
+
+    /* ==========================================================================
+       5. LOWER-RIGHT GEOMETRY TOGGLE + SOLID PIXEL RUNNER SPRITE
+       ========================================================================== */
+    #geo-toggle-btn {
+      position: absolute;
+      right: 28px;
+      bottom: 110px;
+      width: 24px;
+      height: 24px;
+      padding: 3px;
+      margin: 0;
+      background: none;
+      cursor: pointer;
+      z-index: 160;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.48;
+    }
+
+    #geo-toggle-btn.active {
+      opacity: 1;
+    }
+
+    #geo-toggle-btn canvas {
+      width: 18px;
+      height: 18px;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      display: block;
+    }
+
+    #runner-dock {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      width: 64px;
+      height: 88px;
+      z-index: 160;
+      cursor: grab;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      touch-action: none;
+    }
+
+    #runner-dock.pos-top {
+      top: 10px;
+      left: 50%;
+      right: auto;
+      bottom: auto;
+      transform: translateX(-50%);
+    }
+
+    #runner-canvas {
+      width: 64px;
+      height: 88px;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      display: block;
+    }
+
+    /* ==========================================================================
+       6. MINIMALIST 1.0 OVERLAYS (QUICK-ADD / ARCHEMYTHOS & SPRITE STUDIO)
+       ========================================================================== */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: var(--paper);
+      color: var(--ink);
+      z-index: 300;
+      display: none;
+      flex-direction: column;
+      padding: 56px 20px 24px 20px;
+      overflow-y: auto;
+    }
+
+    .overlay.open {
+      display: flex;
+    }
+
+    .ov-back {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      background: none;
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 20px;
+      padding: 2px 6px;
+      cursor: pointer;
+    }
+
+    .ov-back:hover {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .ov-title {
+      font-family: var(--font-title);
+      font-size: 22px;
+      font-weight: 700;
+      margin: 0 0 8px 0;
+    }
+
+    .ov-sub {
+      font-family: var(--font-body);
+      font-size: 17px;
+      color: var(--dim);
+      margin: 0 0 20px 0;
+    }
+
+    .m-btn {
+      background: none;
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 19px;
+      padding: 4px 6px;
+      cursor: pointer;
+      display: inline-block;
+    }
+
+    .m-btn:hover, .m-btn.active {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .m-input {
+      width: 100%;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 20px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--faint);
+      margin-bottom: 16px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .m-input:focus {
+      border-bottom-color: var(--ink);
+    }
+
+    .m-input::placeholder {
+      color: var(--dim);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    #inkling-log {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 17px;
+      color: var(--dim);
+    }
+
+    /* Sprite Studio Layout */
+    #studio-stage {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 460px;
+    }
+
+    #studio-roster {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-around;
+      width: 100%;
+      padding: 20px 0;
+    }
+
+    .roster-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      padding: 8px;
+    }
+
+    .roster-slot:hover span {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .roster-slot canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    #editor-wrap {
+      display: none;
+      width: 100%;
+      flex: 1;
+      position: relative;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #editor-wrap.active {
+      display: flex;
+    }
+
+    #editor-mode-bar {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+
+    #editor-canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* THE 23 Neat Color Circles Along Left Edge of Sprite Editor */
+    #palette-rail {
+      position: absolute;
+      left: 0;
+      top: 44px;
+      bottom: 12px;
+      width: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+      align-items: center;
+      scrollbar-width: none;
+    }
+
+    #palette-rail::-webkit-scrollbar {
+      display: none;
+    }
+
+    .pal-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50% !important;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .pal-dot.selected {
+      transform: scale(1.25);
+    }
+  </style>
+</head>
+<body>
+  <div id="phone">
+    <!-- Top-Left: 3 Pixel-Art Project Switcher Icons (No text labels) -->
+    <nav id="project-bar" aria-label="Projects">
+      <button class="proj-btn active" data-world="starwars" type="button" title="Star Wars">
+        <canvas id="ico-starwars" width="18" height="18"></canvas>
+      </button>
+      <button class="proj-btn" data-world="captnkosmiq" type="button" title="CaptnKosmiq">
+        <canvas id="ico-captnkosmiq" width="18" height="18"></canvas>
+      </button>
+      <button class="proj-btn" data-world="iphone07" type="button" title="iPhone 2007">
+        <canvas id="ico-iphone07" width="18" height="18"></canvas>
+      </button>
+    </nav>
+
+    <!-- Top-Left Back Button when Tesseract is pulled up -->
+    <button id="dock-back-btn" type="button" aria-label="Dock Globe">[ &lt; ]</button>
+
+    <!-- Top-Right: Crisp 20x20 Pixel-Art Silver Moon <-> Golden Sun -->
+    <button id="theme-btn" type="button" aria-label="Toggle Theme">
+      <canvas id="ico-theme" width="20" height="20"></canvas>
+    </button>
+
+    <!-- Generous Top Title & Plot Prose Area (y: 46px..235px) -->
+    <header id="top-prose" aria-live="polite">
+      <h1 id="page-title"></h1>
+      <div id="slice-sub"></div>
+      <div id="scene-title"></div>
+      <p id="intent-line"></p>
+      <p id="beat-prose"></p>
+    </header>
+
+    <!-- Canvas Layer: Outer Hash Marks + Optional Globe Dots & Hex Lattice -->
+    <canvas id="geo-canvas" width="390" height="844"></canvas>
+
+    <!-- SVG Layer: Outline-Free Scene Cubes, False-Vertical Tesseract Threads & Gold Spark -->
+    <svg id="svg-layer" viewBox="0 0 390 844" xmlns="http://www.w3.org/2000/svg"></svg>
+
+    <!-- Fixed Isometric Hex Word Layer -->
+    <div id="word-layer"></div>
+
+    <!-- Geometry & Brackets Toggle Button Directly Above Runner -->
+    <button id="geo-toggle-btn" type="button" aria-label="Toggle Geometry & Brackets" title="Geometry & Brackets">
+      <canvas id="ico-geo" width="18" height="18"></canvas>
+    </button>
+
+    <!-- Lower-Right Solid Pixel-Block Runner Sprite (12fps Rig) -->
+    <div id="runner-dock" title="Tap: Quick-Add · Drag Up: Center · Hold: Sprite Studio">
+      <canvas id="runner-canvas" width="64" height="88"></canvas>
+    </div>
+
+    <!-- OVERLAY 1: Quick-Add / Orv & Archemythos -->
+    <section id="quickadd-overlay" class="overlay" aria-label="Orv Quick-Add">
+      <button class="ov-back" id="qa-back" type="button">[ &lt; ]</button>
+      <h2 class="ov-title">Orv · Inkling</h2>
+      <p class="ov-sub">Drop a raw thought or socket a new Person, Place, Thing, or Scene directly onto the board.</p>
+
+      <div class="btn-row" id="qa-kind-row">
+        <button class="m-btn active" data-kind="person" style="color:#FA8072;" type="button">Person</button>
+        <button class="m-btn" data-kind="place" style="color:#12d6a0;" type="button">Place</button>
+        <button class="m-btn" data-kind="thing" style="color:#B07CFF;" type="button">Thing</button>
+        <button class="m-btn" data-kind="scene" style="color:#FFA512;" type="button">Scene</button>
+      </div>
+
+      <input id="qa-input" class="m-input" type="text" placeholder="type a name or raw inkling..." autocomplete="off" />
+      <div class="btn-row">
+        <button id="qa-submit" class="m-btn" type="button">[ SOCKET ]</button>
+      </div>
+      <div id="inkling-log"></div>
+    </section>
+
+    <!-- OVERLAY 2: Solid-Block Sprite Studio (Runner, Squatch, Orv — 2D & 3D) -->
+    <section id="studio-overlay" class="overlay" aria-label="Sprite Studio">
+      <button class="ov-back" id="st-back" type="button">[ &lt; ]</button>
+      <h2 class="ov-title" id="st-title">Sprite Studio</h2>
+      <p class="ov-sub" id="st-sub">Tap Runner, Squatch, or Orv to paint in 2D or 3D solid voxel blocks.</p>
+
+      <div id="studio-stage">
+        <div id="studio-roster">
+          <div class="roster-slot" data-sprite="runner">
+            <canvas id="ros-runner" width="72" height="110"></canvas>
+            <span>Runner</span>
+          </div>
+          <div class="roster-slot" data-sprite="squatch">
+            <canvas id="ros-squatch" width="76" height="110"></canvas>
+            <span>Squatch</span>
+          </div>
+          <div class="roster-slot" data-sprite="orv">
+            <canvas id="ros-orv" width="84" height="110"></canvas>
+            <span>Orv</span>
+          </div>
+        </div>
+
+        <div id="editor-wrap">
+          <div id="palette-rail"></div>
+          <div id="editor-mode-bar">
+            <button id="ed-2d-btn" class="m-btn active" type="button">2D</button>
+            <button id="ed-3d-btn" class="m-btn" type="button">3D</button>
+          </div>
+          <canvas id="editor-canvas" width="280" height="320"></canvas>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+  (() => {
+    "use strict";
+
+    /* ========================================================================
+       1. CONSTANTS, GEOMETRY & THE 23 PALETTE
+       ======================================================================== */
+    const W = 390;
+    const H = 844;
+    const SQRT3 = Math.sqrt(3);
+    const TAU = Math.PI * 2;
+    const STORAGE_KEY = "mythdisk_system1_v1";
+
+    const COLORS = {
+      person: "#FA8072",
+      place: "#12d6a0",
+      thing: "#B07CFF",
+      gold: "#FFA512"
+    };
+
+    const THE_23 = [
+      "#FFA512", "#FFB741", "#FFC971", "#FFDBA0", "#FFEDCF",
+      "#FF7A12", "#FF3D12", "#FF1239", "#FF12A1", "#FA12FF",
+      "#9212FF", "#2A12FF", "#126EFF", "#12D6FF", "#12FFC2",
+      "#12FF5A", "#22FF12", "#8AFF12", "#F2FF12",
+      "#FFFFFF", "#888888", "#444444", "#000000"
+    ];
+
+    /* ========================================================================
+       2. EXACT SOLID-BLOCK PIXEL-ART SPRITES (RUNNER, SQUATCH, ORV)
+       100% solid, gapless fillRect blocks matching the bead patterns
+       ======================================================================== */
+    const SPRITE_DEFS = {
+      runner: {
+        name: "Runner",
+        pal: {
+          "7": "#777777", "8": "#888888", "R": "#BF4040", "T": "#00FFFF",
+          "P": "#B3004B", "D": "#444444", "K": "#4D2B1A", "B": "#B35900", "O": "#FF8000"
+        },
+        rows: [
+          "....88.87...",
+          "....8R.8R...",
+          "....8R.8R...",
+          "....8R.8R...",
+          "....8R.8R...",
+          "....8R.8R...",
+          "....88887...",
+          "....88T7T...",
+          "8...887P7...",
+          "8...87777...",
+          "8...87......",
+          "88888877....",
+          "...8887.7...",
+          "...8877..7..",
+          "...8877..7..",
+          "...8777..7..",
+          "...87D7.....",
+          "...8777.....",
+          "...BK777....",
+          "...KB.777...",
+          "...OK..77...",
+          "...KB..77...",
+          "...BK.77....",
+          "...K..7.....",
+          "...B..777..."
+        ],
+        neckY: 10, waistY: 17, energy: 0.72
+      },
+      squatch: {
+        name: "Squatch",
+        pal: {
+          "K": "#141414", "T": "#C87544", "R": "#FF1239", "G": "#888888"
+        },
+        rows: [
+          "........R...",
+          ".......R....",
+          "........R...",
+          ".......R....",
+          ".......R....",
+          "....KKKK.R..",
+          "...KRRRRK...",
+          "...KRTTTK...",
+          "...KTTTTGGR.",
+          "...KKKKKK...",
+          "..KKKKKKKK.K",
+          ".KKKKKKKKKKK",
+          ".K.KKKKKKK..",
+          ".K.KKKKKK...",
+          ".K.KKKKK....",
+          "...KKKKK....",
+          "...KKKKK....",
+          "...KK.KK....",
+          "...KK.KK....",
+          "...KK.KK....",
+          "...KK.KK....",
+          "...TT.TT...."
+        ],
+        neckY: 9, waistY: 15, energy: 0.34
+      },
+      orv: {
+        name: "Orv",
+        pal: {
+          "a": "#242a52", "d": "#d84446", "e": "#ea6857", "f": "#dfd1bd",
+          "g": "#525c75", "h": "#772239", "k": "#55676c", "n": "#b69574",
+          "q": "#b74545", "y": "#741d41"
+        },
+        rows: [
+          ".....a......na.......",
+          ".....aadaaaaan.......",
+          ".....aneedddaa.......",
+          ".....adddaaaad.......",
+          ".....ahhfffffd.......",
+          "....aaafffaffa.......",
+          "....aadafhaafla......",
+          "....ahaaafffhaa..aa..",
+          ".....aaahaaadaa.aaa..",
+          ".....aahqqqqaq.aaaaa.",
+          ".....aaadqqqaa.aakaf.",
+          "....aaaqayydda.ahaaaa",
+          "...ananaahaaqaaayaya.",
+          "..annaanaaeqqqqadaa..",
+          ".aaaagkqqeeeaahqaa...",
+          ".laaaaraaeeeayaaaa...",
+          ".qea.gyqaeqqqaaaaa...",
+          "adaa.anaaaqqq........",
+          "aaaaabxakkksk........",
+          "naaaabakgaggkaa......",
+          "baa.abaaa.akkde......",
+          ".ab.aaerk.akkio......",
+          "....aaha...yhyb......",
+          "....dja....ghaa......",
+          "...bdaa.....baa......"
+        ],
+        neckY: 9, waistY: 16, energy: 0.48
+      }
+    };
+
+    // Convert sprite definitions into mutable 2D color grids for live 2D/3D editing
+    const spriteGrids = {};
+    for (const [key, def] of Object.entries(SPRITE_DEFS)) {
+      const h = def.rows.length;
+      const w = Math.max(...def.rows.map(r => r.length));
+      const grid = [];
+      for (let y = 0; y < h; y++) {
+        const row = [];
+        for (let x = 0; x < w; x++) {
+          row.push(def.pal[def.rows[y][x]] || null);
+        }
+        grid.push(row);
+      }
+      spriteGrids[key] = {
+        key, name: def.name, w, h, grid,
+        neckY: def.neckY, waistY: def.waistY, energy: def.energy,
+        sx: 0, vx: 0, clk: 0, nextShift: 1.5,
+        canvas: document.createElement("canvas")
+      };
+      bakeSolidSprite(spriteGrids[key]);
+    }
+
+    function bakeSolidSprite(sp) {
+      sp.canvas.width = sp.w;
+      sp.canvas.height = sp.h;
+      const ctx = sp.canvas.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, sp.w, sp.h);
+      for (let y = 0; y < sp.h; y++) {
+        for (let x = 0; x < sp.w; x++) {
+          const col = sp.grid[y][x];
+          if (col) {
+            ctx.fillStyle = col;
+            ctx.fillRect(x, y, 1, 1);
+          }
+        }
+      }
+    }
+
+    function driveRig(sp, dt, mouseLean = 0) {
+      sp.clk += dt;
+      const E = sp.energy;
+      if (mouseLean !== 0) {
+        sp.vx += (mouseLean * 1.4 - sp.sx) * 7 * dt;
+        sp.vx *= 0.85;
+        sp.sx += sp.vx * dt;
+      } else {
+        const k = 5 + E * 6;
+        sp.vx += -sp.sx * k * dt;
+        sp.vx *= (0.89 - E * 0.07);
+        sp.sx += sp.vx * dt;
+        if (sp.clk > sp.nextShift) {
+          sp.vx += (Math.random() < 0.5 ? -1 : 1) * ((0.4 + E * 0.6) + Math.random() * (2.2 + E * 2.2));
+          sp.nextShift = sp.clk + (1.5 - E * 1.1) + Math.random() * (5.2 - E * 4.0);
+        }
+      }
+    }
+
+    function paintSolidRig(ctx, sp, DS) {
+      const cl = (v, m) => Math.max(-m, Math.min(m, v));
+      const w = sp.w, h = sp.h;
+      const cw = w * DS, ch = h * DS;
+      const baseX = Math.round((ctx.canvas.width - cw) * 0.5);
+      const topY = Math.round(ctx.canvas.height - ch - 4);
+      const E = sp.energy, sxv = sp.sx, clkv = sp.clk;
+      const headH = sp.neckY;
+      const footTop = h - 3;
+      const legTop = sp.waistY;
+      const bHz = 0.22 + E * 0.52;
+      const rise = Math.round((0.5 + 0.5 * Math.sin(clkv * TAU * bHz)) * (2.0 + E * 1.4) * (DS / 4));
+      const swayT = Math.round(cl(sxv * (4.0 + E * 2.2), 6 + E * 2.5) * (DS / 4));
+      const swayH = swayT + Math.round(cl(sxv * (1 + E * 0.5), 2.2 + E * 1.2) * (DS / 4));
+      const swayLeg = Math.round(cl(swayT * 0.45, 3 * (DS / 4)));
+
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      // 3-chunk contiguous solid pixel rig (zero borders/gaps)
+      ctx.drawImage(sp.canvas, 0, headH, w, legTop - headH, baseX + swayT, topY + headH * DS - rise, cw, (legTop - headH) * DS + rise);
+      ctx.drawImage(sp.canvas, 0, legTop, w, footTop - legTop, baseX + swayLeg, topY + legTop * DS, cw, (footTop - legTop) * DS);
+      ctx.drawImage(sp.canvas, 0, footTop, w, h - footTop, baseX, topY + footTop * DS, cw, (h - footTop) * DS);
+      ctx.drawImage(sp.canvas, 0, 0, w, headH + 1, baseX + swayH, topY - rise, cw, (headH + 1) * DS);
+    }
+
+    /* ========================================================================
+       3. THREE COMPLETE PLAYABLE WORLDS (DATA)
+       ======================================================================== */
+    function buildWorlds() {
+      return {
+        starwars: {
+          id: "starwars",
+          title: "Star Wars",
+          slices: ["1 · Hook", "2 · Plot Turn 1", "3 · Pinch 1", "4 · Midpoint", "5 · Pinch 2", "6 · Plot Turn 2", "7 · Resolution"],
+          memes: [
+            { id: "luke",      kind: "person", name: "Luke Skywalker", q:  0, r:  0 },
+            { id: "leia",      kind: "person", name: "Leia Organa",    q: -1, r: -1 },
+            { id: "obiwan",    kind: "person", name: "Obi-Wan",        q: -1, r:  0 },
+            { id: "han",       kind: "person", name: "Han Solo",       q: -2, r:  0 },
+            { id: "vader",     kind: "person", name: "Darth Vader",    q: -2, r: -1 },
+            { id: "tatooine",  kind: "place",  name: "Tatooine",       q:  0, r:  0 },
+            { id: "cantina",   kind: "place",  name: "Mos Eisley",     q:  1, r: -1 },
+            { id: "deathstar", kind: "place",  name: "Death Star",     q:  1, r:  0 },
+            { id: "yavin",     kind: "place",  name: "Yavin 4",        q:  0, r: -2 },
+            { id: "droid",     kind: "thing",  name: "Droid",          q:  0, r:  0, align: "fromLeft" },
+            { id: "saber",     kind: "thing",  name: "Lightsaber",     q: -1, r:  0, align: "fromLeft" },
+            { id: "falcon",    kind: "thing",  name: "Falcon",         q:  1, r: -1, align: "fromRight" },
+            { id: "blaster",   kind: "thing",  name: "Blaster",        q: -1, r: -1, align: "fromLeft" },
+            { id: "xwing",     kind: "thing",  name: "X-Wing",         q:  0, r: -2, align: "fromRight" }
+          ],
+          scenes: [
+            { id: "1.1", slice: 1, name: "The Droid Message",  words: "Luke buys R2-D2 on Tatooine and uncovers Leia's urgent hologram.", members: ["luke", "tatooine", "droid", "leia"] },
+            { id: "1.2", slice: 1, name: "Ben's Hut",          words: "Obi-Wan hands Luke his father's Lightsaber and reveals the Force.", members: ["obiwan", "tatooine", "saber", "luke"] },
+            { id: "2.1", slice: 2, name: "Burned Homestead",   words: "Imperial troops destroy the farm; Luke commits to the quest.", members: ["luke", "tatooine", "obiwan", "saber"] },
+            { id: "2.2", slice: 2, name: "Mos Eisley Cantina", words: "Luke and Obi-Wan hire Han Solo and the Millennium Falcon.", members: ["han", "cantina", "falcon", "luke", "obiwan"] },
+            { id: "3.1", slice: 3, name: "Tractor Beam",       words: "The Death Star drags the Falcon into its docking bay.", members: ["han", "deathstar", "falcon", "luke", "obiwan"] },
+            { id: "3.2", slice: 3, name: "Control Room",       words: "Obi-Wan slips away to sever the tractor beam while R2 scans the grid.", members: ["obiwan", "deathstar", "droid", "luke", "han"] },
+            { id: "4.1", slice: 4, name: "Cell 2187",          words: "Luke and Han blast into the detention block to free Leia Organa.", members: ["leia", "deathstar", "blaster", "luke", "han"] },
+            { id: "4.2", slice: 4, name: "Trash Compactor",    words: "Closing walls nearly crush the crew until the Droid halts the press.", members: ["luke", "deathstar", "droid", "leia", "han"] },
+            { id: "5.1", slice: 5, name: "The Duel",           words: "Obi-Wan confronts Darth Vader and vanishes into the Force.", members: ["vader", "deathstar", "saber", "obiwan", "luke"] },
+            { id: "5.2", slice: 5, name: "Hangar Escape",      words: "The crew sprints aboard the Falcon and blasts free of TIE Fighters.", members: ["han", "deathstar", "falcon", "luke", "leia"] },
+            { id: "6.1", slice: 6, name: "Yavin Briefing",     words: "Rebels decode the Death Star weakness on Yavin 4.", members: ["leia", "yavin", "droid", "luke", "xwing"] },
+            { id: "6.2", slice: 6, name: "Red Five Launch",    words: "Han walks away with his reward; Luke climbs into his X-Wing.", members: ["luke", "yavin", "xwing", "han", "droid"] },
+            { id: "7.1", slice: 7, name: "Trench Run",         words: "Luke switches off his computer as Vader locks onto his tail.", members: ["luke", "deathstar", "xwing", "vader", "han", "falcon"] },
+            { id: "7.2", slice: 7, name: "Medal Ceremony",     words: "The Death Star erupts; Leia crowns the heroes on Yavin 4.", members: ["leia", "yavin", "droid", "luke", "han"] }
+          ]
+        },
+
+        captnkosmiq: {
+          id: "captnkosmiq",
+          title: "CaptnKosmiq",
+          slices: ["1 · Suit Up", "2 · Mission Brief", "3 · Field Ops", "4 · Pirate Treaty", "5 · Creature Hunt", "6 · Live Chaos", "7 · After-Action"],
+          memes: [
+            { id: "capq",     kind: "person", name: "Captain Q",       q:  0, r:  0 },
+            { id: "cole",     kind: "person", name: "Cole Squires",    q: -1, r: -1 },
+            { id: "landon",   kind: "person", name: "Landon",          q: -2, r:  0 },
+            { id: "werewolf", kind: "person", name: "Werewolf Friend", q: -1, r:  0 },
+            { id: "mc",       kind: "place",  name: "Minecraft",       q:  0, r:  0 },
+            { id: "tiktok",   kind: "place",  name: "TikTok LIVE",     q:  1, r: -1 },
+            { id: "hq",       kind: "place",  name: "Mystery Squad HQ",q:  1, r:  0 },
+            { id: "wolfland", kind: "place",  name: "Wolf Land",       q:  0, r: -2 },
+            { id: "suitgear", kind: "thing",  name: "Suit-Up Gear",    q:  0, r:  0, align: "fromLeft" },
+            { id: "bigfoot",  kind: "thing",  name: "Bigfoot",         q:  1, r:  0, align: "fromRight" },
+            { id: "whale",    kind: "thing",  name: "Space Whale",     q:  0, r: -2, align: "fromLeft" },
+            { id: "flag",     kind: "thing",  name: "Pirate Flag",     q: -1, r: -1, align: "fromLeft" }
+          ],
+          scenes: [
+            { id: "1.1", slice: 1, name: "Suit-Up Sequence", words: "Captain Q locks into Suit-Up Gear before going live on TikTok.", members: ["capq", "tiktok", "suitgear"] },
+            { id: "2.1", slice: 2, name: "World Spawn",      words: "The Minecraft world opens as viewers call out the first mission.", members: ["capq", "mc", "suitgear", "tiktok"] },
+            { id: "3.1", slice: 3, name: "Squad Dispatch",   words: "Cole Squires briefs Mystery Squad HQ on paranormal sightings.", members: ["cole", "hq", "suitgear", "capq"] },
+            { id: "4.1", slice: 4, name: "Pirate Council",   words: "Landon raises the Pirate Flag for a playful rival alliance.", members: ["landon", "tiktok", "flag", "capq"] },
+            { id: "5.1", slice: 5, name: "Bigfoot Wrestle",  words: "Captain Q and Cole track Bigfoot across the frontier.", members: ["capq", "hq", "bigfoot", "cole"] },
+            { id: "6.1", slice: 6, name: "Annual Wolfing",   words: "The Werewolf Friend leads the howl as the Space Whale echoes.", members: ["werewolf", "wolfland", "whale", "capq"] },
+            { id: "7.1", slice: 7, name: "After-Action",     words: "The crew logs the funniest chaos from Minecraft and TikTok LIVE.", members: ["capq", "mc", "bigfoot", "cole", "landon"] }
+          ]
+        },
+
+        iphone07: {
+          id: "iphone07",
+          title: "iPhone 2007",
+          slices: ["1 · Pre-Ship", "2 · Shipping", "3 · Small Crisis", "4 · Midpoint", "5 · Big Crisis", "6 · Automation", "7 · Clean Exit"],
+          memes: [
+            { id: "jobs",      kind: "person", name: "Steve Jobs",    q:  0, r:  0 },
+            { id: "ive",       kind: "person", name: "Jony Ive",      q: -1, r: -1 },
+            { id: "forstall",  kind: "person", name: "Scott Forstall",q: -1, r:  0 },
+            { id: "fadell",    kind: "person", name: "Tony Fadell",   q: -2, r:  0 },
+            { id: "cupertino", kind: "place",  name: "Cupertino",     q:  0, r:  0 },
+            { id: "moscone",   kind: "place",  name: "Moscone West",  q:  1, r: -1 },
+            { id: "corning",   kind: "place",  name: "Corning Factory",q: 1, r:  0 },
+            { id: "att",       kind: "place",  name: "AT&T",          q:  0, r: -2 },
+            { id: "iphone",    kind: "thing",  name: "iPhone",        q:  0, r:  0, align: "fromLeft" },
+            { id: "touch",     kind: "thing",  name: "Multi-Touch",   q: -1, r:  0, align: "fromLeft" },
+            { id: "glass",     kind: "thing",  name: "Gorilla Glass", q:  1, r:  0, align: "fromRight" },
+            { id: "safari",    kind: "thing",  name: "Safari",        q:  1, r: -1, align: "fromLeft" }
+          ],
+          scenes: [
+            { id: "1.1", slice: 1, name: "Project Purple",  words: "Steve Jobs and Jony Ive lock the single-slab iPhone in Cupertino.", members: ["jobs", "cupertino", "iphone", "ive"] },
+            { id: "2.1", slice: 2, name: "Multi-Touch OS",  words: "Scott Forstall shrinks OS X onto the Multi-Touch display.", members: ["forstall", "cupertino", "touch", "jobs", "iphone"] },
+            { id: "3.1", slice: 3, name: "Carrier Deal",    words: "Jobs secures exclusive carrier control with AT&T.", members: ["jobs", "att", "iphone", "fadell"] },
+            { id: "4.1", slice: 4, name: "Macworld Keynote",words: "Steve Jobs reveals iPhone and mobile Safari at Moscone West.", members: ["jobs", "moscone", "safari", "iphone", "touch"] },
+            { id: "5.1", slice: 5, name: "Scratched Screen",words: "Keys scratch the plastic prototype; Jobs demands real glass.", members: ["ive", "corning", "glass", "jobs", "iphone"] },
+            { id: "6.1", slice: 6, name: "Optical Bonding", words: "Corning Factory scales Gorilla Glass for mass production.", members: ["fadell", "corning", "glass", "ive", "iphone"] },
+            { id: "7.1", slice: 7, name: "June 29 Launch",  words: "Lines wrap around the block as iPhone ships clean.", members: ["jobs", "moscone", "iphone", "att", "glass"] }
+          ]
+        }
+      };
+    }
+
+    /* ========================================================================
+       4. WEB AUDIO 1ms MECHANICAL CLICK + 8-BIT GOLD SPARK CHIME
+       ======================================================================== */
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    function playTick(kind = "detent") {
+      try { if (navigator.vibrate) navigator.vibrate(kind === "gold" ? [8, 16, 10] : 6); } catch (_) {}
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      if (kind === "gold") {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          const osc = ctx.createOscillator(), g = ctx.createGain();
+          osc.type = "square";
+          osc.frequency.setValueAtTime(f, now + i * 0.04);
+          g.gain.setValueAtTime(0.032, now + i * 0.04);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.04 + 0.055);
+          osc.connect(g).connect(ctx.destination);
+          osc.start(now + i * 0.04);
+          osc.stop(now + i * 0.04 + 0.06);
+        });
+        return;
+      }
+      const dur = 0.0014;
+      const buf = ctx.createBuffer(1, Math.max(1, Math.floor(ctx.sampleRate * dur)), ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (d.length * 0.35));
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const flt = ctx.createBiquadFilter();
+      flt.type = "bandpass";
+      flt.frequency.setValueAtTime(kind === "flip" ? 1450 : kind === "lock" ? 1950 : 2850, now);
+      flt.Q.setValueAtTime(2.6, now);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.13, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(flt).connect(g).connect(ctx.destination);
+      src.start(now);
+    }
+
+    /* ========================================================================
+       5. PIXEL-ART ICON PAINTERS (PROJECTS, MOON/SUN, GEOMETRY)
+       ======================================================================== */
+    function drawPixelArt(canvas, rows, pal, scale = 1) {
+      const ctx = canvas.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let y = 0; y < rows.length; y++) {
+        for (let x = 0; x < rows[y].length; x++) {
+          const c = pal[rows[y][x]];
+          if (c) {
+            ctx.fillStyle = c;
+            ctx.fillRect(x * scale, y * scale, scale, scale);
+          }
+        }
+      }
+    }
+
+    function renderAllIcons() {
+      const ink = state.dark ? "#FFFFFF" : "#000000";
+      // Icon 1: Star Wars Lightsaber / Star (9x9 @ 2px = 18x18)
+      drawPixelArt(document.getElementById("ico-starwars"), [
+        ".......C.",
+        "......CC.",
+        ".....CC..",
+        "....CC...",
+        "...CC....",
+        "..IK.....",
+        ".IKI.....",
+        "IKI......",
+        "II......."
+      ], { C: "#12D6FF", I: ink, K: "#888888" }, 2);
+
+      // Icon 2: CaptnKosmiq Golden Crown / Q (9x9 @ 2px = 18x18)
+      drawPixelArt(document.getElementById("ico-captnkosmiq"), [
+        "....G....",
+        ".G..G..G.",
+        ".GG.G.GG.",
+        ".GGGGGGG.",
+        ".GGGGGIG.",
+        ".GGGGGGG.",
+        ".........",
+        ".GGGGGGG.",
+        "........."
+      ], { G: "#FFA512", I: ink }, 2);
+
+      // Icon 3: iPhone / Classic Mac (9x9 @ 2px = 18x18)
+      drawPixelArt(document.getElementById("ico-iphone07"), [
+        "..IIIII..",
+        ".I.....I.",
+        ".I.III.I.",
+        ".I.I.I.I.",
+        ".I.III.I.",
+        ".I.....I.",
+        ".I..I..I.",
+        "..IIIII..",
+        "........."
+      ], { I: ink }, 2);
+
+      // Theme Toggle: 20x20 Silver Crescent Moon (Dark) <-> Golden Sun (Light)
+      if (state.dark) {
+        drawPixelArt(document.getElementById("ico-theme"), [
+          "....MM....",
+          "..MWMM....",
+          ".MWM......",
+          ".WM.......",
+          ".WM.......",
+          ".WM.......",
+          ".MWM......",
+          "..MWMM..M.",
+          "....MMMMM.",
+          ".....MMM.."
+        ], { M: "#c6c6c6", W: "#FFFFFF" }, 2);
+      } else {
+        drawPixelArt(document.getElementById("ico-theme"), [
+          "....G.....",
+          ".G..G..G..",
+          "..G...G...",
+          "...GGG....",
+          "GG.GGG.GG.",
+          "...GGG....",
+          "..G...G...",
+          ".G..G..G..",
+          "....G.....",
+          ".........."
+        ], { G: "#FFA512" }, 2);
+      }
+
+      // Geometry & Brackets Toggle Icon (9x9 @ 2px = 18x18)
+      drawPixelArt(document.getElementById("ico-geo"), [
+        "...III...",
+        "..I...I..",
+        ".I..I..I.",
+        "I...I...I",
+        "I.II.II.I",
+        "I..I.I..I",
+        ".I..I..I.",
+        "..I...I..",
+        "...III..."
+      ], { I: state.showGeometry ? "#FFA512" : ink }, 2);
+    }
+
+    /* ========================================================================
+       6. APPLICATION STATE & PERSISTENCE
+       ======================================================================== */
+    const worldsData = buildWorlds();
+
+    const state = {
+      dark: true,
+      worldId: "starwars",
+      showGeometry: false,
+      pulledUp: false,
+      activeIdx: 0,
+      wheelAngle: 0,
+      wheelVel: 0,
+      isLocked: true,
+      lastDetent: 0,
+      selectedMemeId: null,
+      done: new Set(),
+      spark: null,
+      drag: null,
+      mouseLean: 0,
+      qaKind: "person",
+      studioSpriteKey: null,
+      studioMode: "2d",
+      studioColor: "#FFA512",
+      studioRotY: 0.55,
+      studioRotX: 0.32,
+      lastRunnerTap: 0,
+      runnerHoldTimer: null
+    };
+
+    const memeEls = new Map();
+    const wordBoxes = new Map(); // id -> { cx, cy, x, y, l, t, r, b }
+
+    function getWorld() { return worldsData[state.worldId]; }
+    function getScene(idx = state.activeIdx) {
+      const list = getWorld().scenes;
+      return list[((idx % list.length) + list.length) % list.length];
+    }
+    function getMeme(id) { return getWorld().memes.find(m => m.id === id) || null; }
+    function isGold(sceneId) { return state.done.has(`${state.worldId}:${sceneId}`); }
+
+    function saveState() {
+      try {
+        const coords = {};
+        for (const [wid, w] of Object.entries(worldsData)) {
+          coords[wid] = {};
+          for (const m of w.memes) coords[wid][m.id] = [m.q, m.r, m.align || "fromLeft"];
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          done: Array.from(state.done),
+          coords
+        }));
+      } catch (_) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.done)) state.done = new Set(parsed.done);
+        if (parsed.coords) {
+          for (const [wid, map] of Object.entries(parsed.coords)) {
+            if (!worldsData[wid]) continue;
+            for (const m of worldsData[wid].memes) {
+              if (map[m.id]) {
+                m.q = map[m.id][0];
+                m.r = map[m.id][1];
+                if (m.kind === "thing") m.align = map[m.id][2] || "fromLeft";
+              }
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    /* ========================================================================
+       7. DOM REFERENCES
+       ======================================================================== */
+    const phoneEl = document.getElementById("phone");
+    const projectBar = document.getElementById("project-bar");
+    const dockBackBtn = document.getElementById("dock-back-btn");
+    const themeBtn = document.getElementById("theme-btn");
+    const topProse = document.getElementById("top-prose");
+    const pageTitle = document.getElementById("page-title");
+    const sliceSub = document.getElementById("slice-sub");
+    const sceneTitle = document.getElementById("scene-title");
+    const intentLine = document.getElementById("intent-line");
+    const beatProse = document.getElementById("beat-prose");
+    const geoCanvas = document.getElementById("geo-canvas");
+    const geoCtx = geoCanvas.getContext("2d");
+    const svgEl = document.getElementById("svg-layer");
+    const wordLayer = document.getElementById("word-layer");
+    const geoToggleBtn = document.getElementById("geo-toggle-btn");
+    const runnerDock = document.getElementById("runner-dock");
+    const runnerCanvas = document.getElementById("runner-canvas");
+    const runnerCtx = runnerCanvas.getContext("2d");
+
+    // Overlays
+    const qaOverlay = document.getElementById("quickadd-overlay");
+    const qaBack = document.getElementById("qa-back");
+    const qaKindRow = document.getElementById("qa-kind-row");
+    const qaInput = document.getElementById("qa-input");
+    const qaSubmit = document.getElementById("qa-submit");
+    const inklingLog = document.getElementById("inkling-log");
+
+    const stOverlay = document.getElementById("studio-overlay");
+    const stBack = document.getElementById("st-back");
+    const stTitle = document.getElementById("st-title");
+    const stSub = document.getElementById("st-sub");
+    const stRoster = document.getElementById("studio-roster");
+    const edWrap = document.getElementById("editor-wrap");
+    const edCanvas = document.getElementById("editor-canvas");
+    const edCtx = edCanvas.getContext("2d");
+    const ed2dBtn = document.getElementById("ed-2d-btn");
+    const ed3dBtn = document.getElementById("ed-3d-btn");
+    const palRail = document.getElementById("palette-rail");
+
+    /* ========================================================================
+       8. FIXED ISOMETRIC HEX LATTICE & GLOBE METRICS
+       ======================================================================== */
+    function getMetrics() {
+      const cy = state.pulledUp ? 545 : 675;
+      const hexCy = state.pulledUp ? 455 : 585;
+      return { cx: 195, cy, R: 390, hexCx: 195, hexCy, S: 44 };
+    }
+
+    function hexToScreen(q, r) {
+      const { hexCx, hexCy, S } = getMetrics();
+      const x = hexCx + S * (SQRT3 / 2) * (q - r);
+      const y = hexCy + S * 0.5 * (q + r);
+      return { x, y };
+    }
+
+    function screenToHex(sx, sy) {
+      let bestQ = 0, bestR = 0, bestD = Infinity;
+      for (let q = -3; q <= 3; q++) {
+        for (let r = -3; r <= 3; r++) {
+          const p = hexToScreen(q, r);
+          if (p.x < 24 || p.x > W - 24 || p.y < 320 || p.y > H - 24) continue;
+          const d = Math.hypot(p.x - sx, p.y - sy);
+          if (d < bestD) { bestD = d; bestQ = q; bestR = r; }
+        }
+      }
+      return [bestQ, bestR];
+    }
+
+    /* ========================================================================
+       9. HEADER & LIVE 3-FACE INTENT GRAMMAR
+       ======================================================================== */
+    function renderHeader() {
+      const w = getWorld();
+      const sc = getScene();
+      const gold = isGold(sc.id);
+
+      pageTitle.textContent = w.title;
+      const sliceLabel = w.slices[Math.max(0, Math.min(w.slices.length - 1, sc.slice - 1))];
+      sliceSub.textContent = state.showGeometry ? `[ ${sliceLabel} ]` : sliceLabel;
+
+      sceneTitle.className = gold ? "is-gold" : "";
+      sceneTitle.textContent = `${sc.id} ${sc.name}` + (gold ? (state.showGeometry ? " [ GOLD ]" : " · GOLD") : "");
+
+      // Find lead Person, Place, Thing in active scene
+      const person = sc.members.map(getMeme).find(m => m && m.kind === "person");
+      const place  = sc.members.map(getMeme).find(m => m && m.kind === "place");
+      const thing  = sc.members.map(getMeme).find(m => m && m.kind === "thing");
+
+      if (person && place && thing) {
+        if (thing.align === "fromLeft") {
+          intentLine.innerHTML = `<span class="c-person">${person.name}</span> holds <span class="c-thing">${thing.name}</span> at <span class="c-place">${place.name}</span>`;
+        } else {
+          intentLine.innerHTML = `<span class="c-thing">${thing.name}</span> waits at <span class="c-place">${place.name}</span> for <span class="c-person">${person.name}</span>`;
+        }
+      } else {
+        intentLine.textContent = "";
+      }
+
+      beatProse.textContent = sc.words;
+    }
+
+    sceneTitle.addEventListener("click", (e) => {
+      e.stopPropagation();
+      ensureAudio();
+      toggleSceneGold(getScene().id);
+    });
+
+    /* ========================================================================
+       10. WORD RENDERER: STRICT 3-FACE SEPARATION & REVERSE-SIZE SHORTENING
+       ======================================================================== */
+    function shortenName(name, step) {
+      if (step <= 0) return name;
+      const parts = name.trim().split(/\s+/);
+      if (step === 1) return parts[0];
+      if (step === 2) {
+        const sw = parts.map(p => p[0] + p.slice(1).replace(/[aeiouyAEIOUY]/g, "")).join("");
+        return sw.length < name.length ? sw : parts[0].slice(0, 5);
+      }
+      if (step === 3) {
+        return parts.length > 1
+          ? parts.map(p => p[0]).join("").toUpperCase()
+          : name.slice(0, 3).toUpperCase();
+      }
+      return name.slice(0, 2).toUpperCase();
+    }
+
+    function getMemeMatrix(m) {
+      if (m.kind === "person") return "matrix(0.866025, 0.5, 0, 1, 0, 0)";
+      if (m.kind === "place")  return "matrix(0.866025, -0.5, 0, 1, 0, 0)";
+      if (m.align === "fromRight") return "matrix(0.866025, -0.5, 0.866025, 0.5, 0, 0)";
+      return "matrix(0.866025, 0.5, -0.866025, 0.5, 0, 0)";
+    }
+
+    function rectsOverlap(a, b, pad = 4) {
+      return !(a.r + pad < b.l || a.l - pad > b.r || a.b + pad < b.t || a.t - pad > b.b);
+    }
+
+    function computeClampedBox(m, rawX, rawY, font, text) {
+      // Silkscreen advance is ~0.8em. The 30° shear adds w/2 of vertical reach.
+      const w = Math.max(18, text.length * font * 0.8 + 8);
+      const shearH = w * 0.5;
+      const h = font * 1.15 + shearH;
+      let x = rawX, y = rawY;
+      let l = m.kind === "person" ? x - w * 0.866 : m.kind === "place" ? x : x - w * 0.433;
+      let r = l + w * 0.866;
+
+      if (l < 16) { const s = 16 - l; x += s; l += s; r += s; }
+      if (r > 374) { const s = r - 374; x -= s; l -= s; r -= s; }
+
+      const minY = state.pulledUp ? 210 : 325;
+      let t = y - h;
+      if (t < minY) { const s = minY - t; y += s; t += s; }
+      if (y > 815) { const s = y - 815; y -= s; t -= s; }
+
+      return { x, y, l, t, r, b: y, cx: (l + r) * 0.5, cy: (t + y) * 0.5 };
+    }
+
+    function triggerExtend(m) {
+      if (m.extendTimer) clearInterval(m.extendTimer);
+      m.extendChars = 1;
+      m.extendTimer = setInterval(() => {
+        m.extendChars++;
+        if (m.extendChars >= m.name.length) {
+          m.extendChars = m.name.length;
+          clearInterval(m.extendTimer);
+          m.extendTimer = null;
+        }
+        renderWords();
+      }, 28);
+    }
+
+    function initWordElements() {
+      wordLayer.innerHTML = "";
+      memeEls.clear();
+      for (const m of getWorld().memes) {
+        if (m.extendChars == null) m.extendChars = m.name.length;
+        const el = document.createElement("div");
+        el.className = "meme-word";
+        el.style.setProperty("--kind-color", COLORS[m.kind]);
+        wordLayer.appendChild(el);
+        memeEls.set(m.id, el);
+        attachMemePointer(el, m);
+      }
+    }
+
+    function renderWords() {
+      const w = getWorld();
+      const sc = getScene();
+      const { hexCx, hexCy } = getMetrics();
+      wordBoxes.clear();
+
+      const items = w.memes.map(m => {
+        const p = hexToScreen(m.q, m.r);
+        const isActive = state.isLocked && sc.members.includes(m.id);
+        const isSelected = state.selectedMemeId === m.id;
+        const isDragging = Boolean(state.drag && state.drag.type === "meme" && state.drag.id === m.id && state.drag.moved);
+        const dist = Math.hypot(p.x - hexCx, p.y - (hexCy + 45));
+        const prox = Math.max(0, 1 - dist / 220);
+
+        const font = (isActive || isSelected || isDragging)
+          ? Math.round(21 + prox * 8)
+          : Math.round(13 + prox * 4);
+
+        const oy = m.kind === "thing" ? p.y - Math.round(font * 0.85) : p.y;
+        return { m, rawX: p.x, rawY: oy, font, isActive, isSelected, isDragging, text: m.name, box: null };
+      });
+
+      // REVERSE-SIZE SHORTENING LAW: largest & active placed first; smaller colliding words shorten
+      items.sort((a, b) => {
+        if (a.isDragging !== b.isDragging) return a.isDragging ? -1 : 1;
+        if (a.isSelected !== b.isSelected) return a.isSelected ? -1 : 1;
+        if (a.isActive !== b.isActive) return a.isActive ? -1 : 1;
+        return b.font - a.font;
+      });
+
+      const placed = [];
+      for (const it of items) {
+        let step = 0;
+        let text = it.m.name;
+        let box = computeClampedBox(it.m, it.rawX, it.rawY, it.font, text);
+
+        if (!it.isDragging && !it.isSelected) {
+          while (step < 4 && placed.some(pb => rectsOverlap(box, pb, 4))) {
+            step++;
+            text = shortenName(it.m.name, step);
+            box = computeClampedBox(it.m, it.rawX, it.rawY, it.font, text);
+          }
+        }
+        it.text = text;
+        it.box = box;
+        placed.push(box);
+      }
+
+      for (const it of items) {
+        const el = memeEls.get(it.m.id);
+        if (!el) continue;
+        const shown = it.text.slice(0, Math.max(1, it.m.extendChars || it.text.length));
+        el.textContent = shown;
+        el.dataset.text = shown;
+        el.style.fontSize = it.font + "px";
+        el.classList.toggle("filled", it.isActive || it.isSelected || it.isDragging);
+        el.classList.toggle("dragging", it.isDragging);
+
+        const tx = it.m.kind === "person" ? "-100%" : it.m.kind === "place" ? "0%" : "-50%";
+        el.style.left = Math.round(it.box.x) + "px";
+        el.style.top = Math.round(it.box.y) + "px";
+        el.style.transformOrigin = it.m.kind === "person" ? "100% 100%" : it.m.kind === "place" ? "0% 100%" : "50% 100%";
+        el.style.transform = `translate(${tx}, -100%) ${getMemeMatrix(it.m)}`;
+        wordBoxes.set(it.m.id, it.box);
+      }
+    }
+
+    /* ========================================================================
+       11. CANVAS LAYER: OUTER RADIAL HASHES + OPTIONAL GEOMETRY OVERLAY
+       ======================================================================== */
+    function drawGeoCanvas() {
+      const { cx, cy, R, S } = getMetrics();
+      geoCtx.clearRect(0, 0, W, H);
+      const faint = state.dark ? "#3a3a3a" : "#c6c6c6";
+      const ink = state.dark ? "#FFFFFF" : "#000000";
+
+      // Equatorial timeline. Fixed in the world. The story moves through it.
+      // Canvas angles run clockwise from the right; -0.85π → -0.15π is the upper arc.
+      geoCtx.strokeStyle = ink;
+      geoCtx.lineWidth = 1;
+      geoCtx.beginPath();
+      geoCtx.arc(cx, cy, R, -Math.PI * 0.85, -Math.PI * 0.15);
+      geoCtx.stroke();
+
+      // Fixed NOW notch at the apex. The cursor does not chase the story.
+      geoCtx.fillStyle = ink;
+      geoCtx.fillRect(cx - 1, cy - R - 24, 2, 10);
+
+      // ALWAYS VISIBLE: Outer Radial Hash Marks (|) at R+8..R+16
+      const hashCount = 84;
+      geoCtx.strokeStyle = faint;
+      geoCtx.lineWidth = 1;
+      geoCtx.beginPath();
+      for (let i = 0; i < hashCount; i++) {
+        const a = (i / hashCount) * TAU + state.wheelAngle;
+        const x1 = cx + (R + 8) * Math.cos(a);
+        const y1 = cy + (R + 8) * Math.sin(a);
+        if (y1 < 120 || y1 > H || x1 < -6 || x1 > W + 6) continue;
+        const len = (i % 6 === 0) ? 11 : 7;
+        const x2 = cx + (R + 8 + len) * Math.cos(a);
+        const y2 = cy + (R + 8 + len) * Math.sin(a);
+        geoCtx.moveTo(Math.round(x1) + 0.5, Math.round(y1) + 0.5);
+        geoCtx.lineTo(Math.round(x2) + 0.5, Math.round(y2) + 0.5);
+      }
+      geoCtx.stroke();
+
+      // ONLY WHEN GEOMETRY TOGGLE IS ON: Faint 3D Globe Dots + Hex-Tesseract Lattice
+      if (state.showGeometry) {
+        geoCtx.fillStyle = faint;
+        for (let li = 1; li < 9; li++) {
+          const phi = (li / 9) * Math.PI - Math.PI / 2;
+          for (let lj = 0; lj < 22; lj++) {
+            const theta = (lj / 22) * TAU + state.wheelAngle;
+            const x3 = Math.cos(phi) * Math.sin(theta);
+            const y3 = Math.sin(phi) * 0.94 - Math.cos(phi) * Math.cos(theta) * 0.34;
+            const z3 = Math.cos(phi) * Math.cos(theta) * 0.94 + Math.sin(phi) * 0.34;
+            if (z3 < 0) continue;
+            const sx = Math.round(cx + x3 * R);
+            const sy = Math.round(cy - y3 * R);
+            if (sx < 0 || sx > W || sy < 240 || sy > H) continue;
+            geoCtx.fillRect(sx, sy, 2, 2);
+          }
+        }
+
+        // Faint Isometric Hex Lattice Lines
+        geoCtx.strokeStyle = state.dark ? "rgba(255,255,255,0.09)" : "rgba(0,0,0,0.09)";
+        geoCtx.beginPath();
+        for (let q = -2; q <= 2; q++) {
+          for (let r = -2; r <= 2; r++) {
+            const p = hexToScreen(q, r);
+            if (p.y < 320 || p.y > 800 || p.x < 20 || p.x > 370) continue;
+            const dx = S * (SQRT3 / 2) * 0.5, dy = S * 0.25;
+            geoCtx.moveTo(p.x, p.y - S * 0.5);
+            geoCtx.lineTo(p.x, p.y + S * 0.5);
+            geoCtx.moveTo(p.x - dx, p.y - dy);
+            geoCtx.lineTo(p.x + dx, p.y + dy);
+            geoCtx.moveTo(p.x + dx, p.y - dy);
+            geoCtx.lineTo(p.x - dx, p.y + dy);
+          }
+        }
+        geoCtx.stroke();
+      }
+    }
+
+    /* ========================================================================
+       12. SVG LAYER: OUTLINE-FREE SCENE CUBES & FALSE-VERTICAL TESSERACT THREADS
+       ======================================================================== */
+    function svgNode(tag, attrs = {}) {
+      const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+      return n;
+    }
+
+    // STRICT ISOMETRIC TESSERACT ROUTING:
+    // 1. Exit word along ±30° isometric edge to a false vertical spine column
+    // 2. Climb straight vertically (90°) up the false vertical Tesseract line
+    // 3. Step along final ±30° isometric edge into the scene cube's face band
+    function routeTesseractThread(wx, wy, sx, sy, kind, laneIdx) {
+      const offset = kind === "person" ? -28 - laneIdx * 10 : kind === "place" ? 28 + laneIdx * 10 : (laneIdx % 2 === 0 ? -10 : 10);
+      const spineX = sx + offset;
+
+      const dy1 = Math.abs(spineX - wx) / SQRT3;
+      const dy2 = Math.abs(sx - spineX) / SQRT3;
+
+      // The spine must climb toward the NOW cube. If the diagonals would cross, flatten them.
+      let p1y = wy - dy1;
+      let p2y = sy + dy2;
+      if (p1y < p2y) {
+        const mid = (p1y + p2y) * 0.5;
+        p1y = mid;
+        p2y = mid;
+      }
+
+      return [
+        `${Math.round(wx)},${Math.round(wy)}`,
+        `${Math.round(spineX)},${Math.round(p1y)}`,
+        `${Math.round(spineX)},${Math.round(p2y)}`,
+        `${Math.round(sx)},${Math.round(sy)}`
+      ].join(" ");
+    }
+
+    function renderSVG() {
+      svgEl.innerHTML = "";
+      const { cx, cy, R } = getMetrics();
+      const w = getWorld();
+      const total = w.scenes.length;
+      const stepA = TAU / Math.max(12, total);
+      const apexA = -Math.PI * 0.5;
+      const ink = state.dark ? "#FFFFFF" : "#000000";
+      const paper = state.dark ? "#000000" : "#FFFFFF";
+
+      const threadGroup = svgNode("g");
+      svgEl.appendChild(threadGroup);
+
+      const cubeGroup = svgNode("g");
+      svgEl.appendChild(cubeGroup);
+
+      const apexX = cx;
+      const apexY = cy - R;
+      const activeSc = getScene();
+
+      // Draw False-Vertical Tesseract Threads for active apex scene (or selected meme)
+      if (state.isLocked || state.selectedMemeId) {
+        const targets = state.selectedMemeId ? [state.selectedMemeId] : activeSc.members;
+        const laneCount = { person: 0, place: 0, thing: 0 };
+
+        for (const mid of targets) {
+          const m = getMeme(mid);
+          const box = wordBoxes.get(mid);
+          if (!m || !box) continue;
+          const lane = laneCount[m.kind]++;
+          const portX = apexX + (m.kind === "person" ? -10 : m.kind === "place" ? 10 : 0);
+          const portY = apexY + (m.kind === "thing" ? -6 : 5);
+          threadGroup.appendChild(svgNode("polyline", {
+            points: routeTesseractThread(box.cx, box.t + 4, portX, portY, m.kind, lane),
+            fill: "none",
+            stroke: COLORS[m.kind],
+            "stroke-width": 1.5,
+            "stroke-linejoin": "miter",
+            "stroke-linecap": "square"
+          }));
+        }
+      }
+
+      // Draw Outline-Free Scene Cubes along the arc
+      w.scenes.forEach((sc, idx) => {
+        let diff = idx - state.activeIdx;
+        if (diff > total / 2) diff -= total;
+        if (diff < -total / 2) diff += total;
+
+        const a = apexA + diff * stepA + state.wheelAngle;
+        const sx = cx + R * Math.cos(a);
+        const sy = cy + R * Math.sin(a);
+        if (sx < -24 || sx > W + 24 || sy < 120 || sy > H + 20) return;
+
+        const isApex = idx === state.activeIdx && Math.abs(state.wheelAngle) < stepA * 0.35;
+        const gold = isGold(sc.id);
+        // 0 at NOW, 1 at the horizon. Past (left) and future (right) shrink and dim.
+        let angDist = Math.abs(a - apexA);
+        if (angDist > Math.PI) angDist = TAU - angDist;
+        const timeFactor = Math.max(0.25, 1 - angDist * 1.35);
+        const cs = isApex ? 15 : Math.max(6, Math.round(12 * timeFactor));
+
+        const g = svgNode("g", {
+          class: "scene-hit",
+          opacity: isApex ? "1" : timeFactor.toFixed(2)
+        });
+        const dx = cs * (SQRT3 / 2), dy = cs * 0.5;
+        const C = [sx, sy], T = [sx, sy - cs], B = [sx, sy + cs];
+        const TL = [sx - dx, sy - dy], BL = [sx - dx, sy + dy];
+        const TR = [sx + dx, sy - dy], BR = [sx + dx, sy + dy];
+        const pt = p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
+        const lerp = (p0, p1, t) => [p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t];
+
+        g.appendChild(svgNode("circle", { cx: sx, cy: sy, r: cs + 10, fill: "transparent" }));
+
+        if (gold) {
+          g.appendChild(svgNode("polygon", {
+            points: [T, TR, BR, B, BL, TL].map(pt).join(" "),
+            fill: COLORS.gold, stroke: "none"
+          }));
+        } else {
+          const byKind = { person: [], place: [], thing: [] };
+          for (const mid of sc.members) {
+            const m = getMeme(mid);
+            if (m) byKind[m.kind].push(m);
+          }
+          const drawBands = (pA, pB, pC, pD, list, fill) => {
+            const n = Math.max(1, list.length);
+            const gap = 0.14;
+            for (let i = 0; i < n; i++) {
+              const t0 = i / n + (i > 0 ? gap * 0.5 : 0.08);
+              const t1 = (i + 1) / n - (i < n - 1 ? gap * 0.5 : 0.08);
+              const q0 = lerp(pA, pD, t0), q1 = lerp(pB, pC, t0);
+              const q2 = lerp(pB, pC, t1), q3 = lerp(pA, pD, t1);
+              g.appendChild(svgNode("polygon", {
+                points: [lerp(q0, q1, 0.08), lerp(q0, q1, 0.96), lerp(q3, q2, 0.96), lerp(q3, q2, 0.08)].map(pt).join(" "),
+                fill: list.length ? fill : "transparent",
+                stroke: "none"
+              }));
+            }
+          };
+          drawBands(C, TL, BL, B, byKind.person, COLORS.person);
+          drawBands(C, TR, BR, B, byKind.place,  COLORS.place);
+          drawBands(C, TL, T, TR, byKind.thing,  COLORS.thing);
+        }
+
+        // Concentric Scene Number outside the hash rim
+        const nx = Math.round(cx + (R + cs + 22) * Math.cos(a));
+        const ny = Math.round(cy + (R + cs + 22) * Math.sin(a));
+        if (nx > 16 && nx < W - 16 && ny > 140 && ny < H - 16) {
+          if (isApex) {
+            g.appendChild(svgNode("rect", { x: nx - 14, y: ny - 7, width: 28, height: 12, fill: ink }));
+          }
+          const txt = svgNode("text", {
+            x: nx, y: ny + 2,
+            "text-anchor": "middle",
+            fill: isApex ? paper : ink,
+            "font-family": '"Press Start 2P", monospace',
+            "font-size": "7px"
+          });
+          txt.textContent = sc.id;
+          g.appendChild(txt);
+        }
+
+        g.addEventListener("pointerdown", (e) => {
+          e.stopPropagation();
+          ensureAudio();
+          if (isApex) {
+            toggleSceneGold(sc.id);
+          } else {
+            state.activeIdx = idx;
+            state.wheelAngle = 0;
+            state.wheelVel = 0;
+            state.isLocked = true;
+            state.selectedMemeId = null;
+            playTick("lock");
+            onSceneLocked();
+          }
+        });
+
+        cubeGroup.appendChild(g);
+      });
+
+      // Gold Pixel Spark flying from apex cube into Runner
+      if (state.spark) {
+        svgEl.appendChild(svgNode("rect", {
+          x: Math.round(state.spark.x - 4),
+          y: Math.round(state.spark.y - 4),
+          width: 8, height: 8,
+          fill: COLORS.gold
+        }));
+      }
+    }
+
+    function onSceneLocked() {
+      const sc = getScene();
+      sc.members.forEach((mid, i) => {
+        const m = getMeme(mid);
+        if (m) setTimeout(() => triggerExtend(m), i * 35);
+      });
+      renderHeader();
+      renderWords();
+      renderSVG();
+    }
+
+    function toggleSceneGold(sceneId) {
+      const key = `${state.worldId}:${sceneId}`;
+      if (state.done.has(key)) {
+        state.done.delete(key);
+        playTick("detent");
+      } else {
+        state.done.add(key);
+        playTick("gold");
+        fireGoldSpark();
+      }
+      saveState();
+      renderHeader();
+      renderSVG();
+    }
+
+    function fireGoldSpark() {
+      const { cx, cy, R } = getMetrics();
+      const fx = cx, fy = cy - R;
+      const tx = W - 46, ty = H - 56;
+      let step = 0;
+      const run = () => {
+        if (step > 10) { state.spark = null; renderSVG(); return; }
+        const t = step / 10;
+        state.spark = {
+          x: fx + (tx - fx) * t + Math.sin(t * Math.PI) * 32,
+          y: fy + (ty - fy) * t
+        };
+        renderSVG();
+        step++;
+        setTimeout(run, 24);
+      };
+      run();
+    }
+
+    /* ========================================================================
+       13. POINTER HAND: RIM SPIN, WORD DRAG-TO-HEX, LID FLIP & RUNNER GESTURES
+       ======================================================================== */
+    function toPhoneCoords(e) {
+      const r = phoneEl.getBoundingClientRect();
+      return {
+        x: (e.clientX - r.left) * (W / r.width),
+        y: (e.clientY - r.top) * (H / r.height)
+      };
+    }
+
+    function attachMemePointer(el, m) {
+      el.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        ensureAudio();
+        try { el.setPointerCapture(e.pointerId); } catch (_) {}
+        const pt = toPhoneCoords(e);
+        state.drag = {
+          type: "meme",
+          id: m.id,
+          pointerId: e.pointerId,
+          captureEl: el,
+          startX: pt.x, startY: pt.y,
+          moved: false
+        };
+      });
+    }
+
+    geoCanvas.addEventListener("pointerdown", (e) => {
+      ensureAudio();
+      const pt = toPhoneCoords(e);
+      const { cx, cy, R } = getMetrics();
+      const dist = Math.hypot(pt.x - cx, pt.y - cy);
+
+      // Outer Hash Rim Spin
+      if (dist >= R - 26 && dist <= R + 38) {
+        try { geoCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+        state.wheelVel = 0;
+        state.isLocked = false;
+        state.drag = {
+          type: "wheel",
+          pointerId: e.pointerId,
+          captureEl: geoCanvas,
+          lastAngle: Math.atan2(pt.y - cy, pt.x - cx)
+        };
+        return;
+      }
+
+      // Tap empty ground clears meme selection
+      if (state.selectedMemeId) {
+        state.selectedMemeId = null;
+        playTick("detent");
+        renderWords();
+        renderSVG();
+      }
+    });
+
+    // Runner Sprite Gestures: Tap -> Quick-Add, Drag Up -> Pull-Up Center, Hold (400ms) / Double-Tap -> Sprite Studio
+    runnerDock.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      ensureAudio();
+      try { runnerDock.setPointerCapture(e.pointerId); } catch (_) {}
+      const pt = toPhoneCoords(e);
+
+      clearTimeout(state.runnerHoldTimer);
+      state.drag = {
+        type: "runner",
+        pointerId: e.pointerId,
+        captureEl: runnerDock,
+        startX: pt.x, startY: pt.y,
+        moved: false,
+        held: false
+      };
+
+      state.runnerHoldTimer = setTimeout(() => {
+        if (state.drag && state.drag.type === "runner" && !state.drag.moved) {
+          state.drag.held = true;
+          state.drag = null;
+          playTick("lock");
+          openStudio();
+        }
+      }, 400);
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      const pt = toPhoneCoords(e);
+      // Runner mouse lean
+      const rDx = pt.x - (W - 46), rDy = pt.y - (H - 56);
+      state.mouseLean = (Math.abs(rDx) < 140 && Math.abs(rDy) < 140) ? Math.max(-1, Math.min(1, rDx / 70)) : 0;
+
+      if (!state.drag) return;
+
+      if (state.drag.type === "wheel") {
+        const { cx, cy } = getMetrics();
+        const a = Math.atan2(pt.y - cy, pt.x - cx);
+        let da = a - state.drag.lastAngle;
+        if (da > Math.PI) da -= TAU;
+        if (da < -Math.PI) da += TAU;
+        state.drag.lastAngle = a;
+        state.wheelAngle += da;
+        state.wheelVel = da;
+        checkWheelDetent();
+        renderSVG();
+        return;
+      }
+
+      if (state.drag.type === "runner") {
+        const dy = pt.y - state.drag.startY;
+        if (Math.hypot(pt.x - state.drag.startX, dy) > 8) {
+          state.drag.moved = true;
+          clearTimeout(state.runnerHoldTimer);
+        }
+        if (!state.pulledUp && dy < -45) {
+          state.drag = null;
+          setPulledUp(true);
+        } else if (state.pulledUp && dy > 45) {
+          state.drag = null;
+          setPulledUp(false);
+        }
+        return;
+      }
+
+      if (state.drag.type === "meme") {
+        const m = getMeme(state.drag.id);
+        if (!m) return;
+        if (!state.drag.moved && Math.hypot(pt.x - state.drag.startX, pt.y - state.drag.startY) > 6) {
+          state.drag.moved = true;
+          state.selectedMemeId = m.id;
+        }
+        if (state.drag.moved) {
+          const [tq, tr] = screenToHex(pt.x, pt.y);
+          if (m.q !== tq || m.r !== tr) {
+            m.q = tq;
+            m.r = tr;
+            playTick("detent");
+            saveState();
+            renderWords();
+            renderSVG();
+          }
+        }
+      }
+    });
+
+    window.addEventListener("pointerup", () => {
+      clearTimeout(state.runnerHoldTimer);
+      if (!state.drag) return;
+      const d = state.drag;
+      try { if (d.captureEl && d.captureEl.hasPointerCapture(d.pointerId)) d.captureEl.releasePointerCapture(d.pointerId); } catch (_) {}
+      state.drag = null;
+
+      if (d.type === "runner" && !d.moved && !d.held) {
+        const now = performance.now();
+        if (now - state.lastRunnerTap < 320) {
+          state.lastRunnerTap = 0;
+          playTick("lock");
+          openStudio();
+        } else {
+          state.lastRunnerTap = now;
+          playTick("detent");
+          openQuickAdd();
+        }
+        return;
+      }
+
+      if (d.type === "meme" && !d.moved) {
+        const m = getMeme(d.id);
+        if (!m) return;
+        if (m.kind === "thing") {
+          m.align = m.align === "fromLeft" ? "fromRight" : "fromLeft";
+          playTick("flip");
+          saveState();
+          renderHeader();
+          renderWords();
+          renderSVG();
+          return;
+        }
+        state.selectedMemeId = state.selectedMemeId === m.id ? null : m.id;
+        playTick("detent");
+        if (state.selectedMemeId) triggerExtend(m);
+        renderWords();
+        renderSVG();
+      } else if (d.type === "meme") {
+        renderWords();
+        renderSVG();
+      }
+    });
+
+    function checkWheelDetent() {
+      const total = getWorld().scenes.length;
+      const stepA = TAU / Math.max(12, total);
+      if (Math.abs(state.wheelAngle) >= stepA * 0.5) {
+        const shift = Math.round(state.wheelAngle / stepA);
+        state.activeIdx = (state.activeIdx - shift + total) % total;
+        state.wheelAngle -= shift * stepA;
+        playTick("detent");
+        renderHeader();
+        renderWords();
+      }
+    }
+
+    function setPulledUp(flag) {
+      state.pulledUp = flag;
+      playTick("lock");
+      topProse.classList.toggle("hidden", flag);
+      projectBar.style.display = flag ? "none" : "flex";
+      dockBackBtn.classList.toggle("visible", flag);
+      runnerDock.classList.toggle("pos-top", flag);
+      geoToggleBtn.style.display = flag ? "none" : "flex";
+      renderWords();
+      renderSVG();
+    }
+
+    dockBackBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      ensureAudio();
+      setPulledUp(false);
+    });
+
+    /* ========================================================================
+       14. CONTROLS: PROJECT SWITCHER, THEME TOGGLE, GEOMETRY TOGGLE
+       ======================================================================== */
+    function loadWorld(worldId) {
+      state.worldId = worldId;
+      state.activeIdx = 0;
+      state.wheelAngle = 0;
+      state.wheelVel = 0;
+      state.isLocked = true;
+      state.selectedMemeId = null;
+
+      projectBar.querySelectorAll(".proj-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.world === worldId);
+      });
+
+      initWordElements();
+      onSceneLocked();
+    }
+
+    projectBar.querySelectorAll(".proj-btn").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        ensureAudio();
+        playTick("lock");
+        loadWorld(btn.dataset.world);
+      });
+    });
+
+    themeBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      ensureAudio();
+      state.dark = !state.dark;
+      document.documentElement.classList.toggle("dark", state.dark);
+      playTick("detent");
+      renderAllIcons();
+      renderSVG();
+    });
+
+    geoToggleBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      ensureAudio();
+      state.showGeometry = !state.showGeometry;
+      geoToggleBtn.classList.toggle("active", state.showGeometry);
+      playTick("detent");
+      renderAllIcons();
+      renderHeader();
+    });
+
+    /* ========================================================================
+       15. OVERLAY 1: QUICK-ADD / ORV & ARCHEMYTHOS
+       ======================================================================== */
+    function openQuickAdd() {
+      qaOverlay.classList.add("open");
+      qaInput.value = "";
+      setTimeout(() => { try { qaInput.focus(); } catch (_) {} }, 50);
+    }
+
+    qaBack.addEventListener("click", () => {
+      ensureAudio();
+      playTick("detent");
+      qaOverlay.classList.remove("open");
+    });
+
+    qaKindRow.querySelectorAll("button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        ensureAudio();
+        playTick("detent");
+        state.qaKind = btn.dataset.kind;
+        qaKindRow.querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn));
+        qaInput.focus();
+      });
+    });
+
+    function submitQuickAdd() {
+      const val = qaInput.value.trim();
+      if (!val) return;
+      ensureAudio();
+      playTick("lock");
+      const w = getWorld();
+      const sc = getScene();
+
+      if (state.qaKind === "scene") {
+        const idx = w.scenes.length + 1;
+        const newSc = {
+          id: `${sc.slice}.${idx}`,
+          slice: sc.slice,
+          name: val.slice(0, 24),
+          words: val,
+          members: sc.members.slice(0, 3)
+        };
+        w.scenes.push(newSc);
+        state.activeIdx = w.scenes.length - 1;
+        inklingLog.insertAdjacentHTML("afterbegin", `<div>+ Scene ${newSc.id}: ${newSc.name}</div>`);
+      } else {
+        const id = "u_" + Date.now().toString(36);
+        const q = Math.floor(Math.random() * 3) - 1;
+        const r = Math.floor(Math.random() * 3) - 1;
+        const m = { id, kind: state.qaKind, name: val, q, r, align: "fromLeft", extendChars: 1 };
+        w.memes.push(m);
+        sc.members.push(id);
+        initWordElements();
+        triggerExtend(m);
+        inklingLog.insertAdjacentHTML("afterbegin", `<div>+ ${state.qaKind}: ${val}</div>`);
+      }
+
+      qaInput.value = "";
+      saveState();
+      renderHeader();
+      renderWords();
+      renderSVG();
+    }
+
+    qaSubmit.addEventListener("click", submitQuickAdd);
+    qaInput.addEventListener("keydown", (e) => { if (e.key === "Enter") submitQuickAdd(); });
+
+    /* ========================================================================
+       16. OVERLAY 2: SOLID-BLOCK SPRITE STUDIO (2D & 3D VOXEL PAINTER)
+       ======================================================================== */
+    function initPaletteRail() {
+      palRail.innerHTML = "";
+      for (const hex of THE_23) {
+        const dot = document.createElement("div");
+        dot.className = "pal-dot" + (hex === state.studioColor ? " selected" : "");
+        dot.style.background = hex;
+        dot.addEventListener("click", () => {
+          ensureAudio();
+          playTick("detent");
+          state.studioColor = hex;
+          palRail.querySelectorAll(".pal-dot").forEach(d => d.classList.toggle("selected", d === dot));
+        });
+        palRail.appendChild(dot);
+      }
+    }
+
+    function openStudio() {
+      state.studioSpriteKey = null;
+      stTitle.textContent = "Sprite Studio";
+      stSub.textContent = "Tap Runner, Squatch, or Orv to paint in 2D or 3D solid voxel blocks.";
+      stRoster.style.display = "flex";
+      edWrap.classList.remove("active");
+      stOverlay.classList.add("open");
+    }
+
+    stBack.addEventListener("click", () => {
+      ensureAudio();
+      playTick("detent");
+      if (state.studioSpriteKey) {
+        state.studioSpriteKey = null;
+        stTitle.textContent = "Sprite Studio";
+        stSub.textContent = "Tap Runner, Squatch, or Orv to paint in 2D or 3D solid voxel blocks.";
+        stRoster.style.display = "flex";
+        edWrap.classList.remove("active");
+      } else {
+        stOverlay.classList.remove("open");
+      }
+    });
+
+    stRoster.querySelectorAll(".roster-slot").forEach(slot => {
+      slot.addEventListener("click", () => {
+        ensureAudio();
+        playTick("lock");
+        state.studioSpriteKey = slot.dataset.sprite;
+        const sp = spriteGrids[state.studioSpriteKey];
+        stTitle.textContent = sp.name;
+        stSub.textContent = "2D: tap to paint/erase · 3D: drag to spin solid voxel model.";
+        stRoster.style.display = "none";
+        edWrap.classList.add("active");
+        renderSpriteEditor();
+      });
+    });
+
+    ed2dBtn.addEventListener("click", () => {
+      ensureAudio(); playTick("detent");
+      state.studioMode = "2d";
+      ed2dBtn.classList.add("active");
+      ed3dBtn.classList.remove("active");
+      renderSpriteEditor();
+    });
+
+    ed3dBtn.addEventListener("click", () => {
+      ensureAudio(); playTick("detent");
+      state.studioMode = "3d";
+      ed3dBtn.classList.add("active");
+      ed2dBtn.classList.remove("active");
+      renderSpriteEditor();
+    });
+
+    function shadeHex(hex, factor) {
+      const r = Math.min(255, Math.max(0, Math.round(parseInt(hex.slice(1, 3), 16) * factor)));
+      const g = Math.min(255, Math.max(0, Math.round(parseInt(hex.slice(3, 5), 16) * factor)));
+      const b = Math.min(255, Math.max(0, Math.round(parseInt(hex.slice(5, 7), 16) * factor)));
+      return `rgb(${r},${g},${b})`;
+    }
+
+    function renderSpriteEditor() {
+      const sp = spriteGrids[state.studioSpriteKey];
+      if (!sp) return;
+      edCtx.clearRect(0, 0, edCanvas.width, edCanvas.height);
+
+      if (state.studioMode === "2d") {
+        const cell = Math.floor(Math.min(240 / sp.w, 290 / sp.h));
+        const ox = Math.round((edCanvas.width - sp.w * cell) * 0.5) + 12;
+        const oy = Math.round((edCanvas.height - sp.h * cell) * 0.5);
+
+        // Faint pixel dots for empty cells
+        edCtx.fillStyle = state.dark ? "#222222" : "#dddddd";
+        for (let y = 0; y < sp.h; y++) {
+          for (let x = 0; x < sp.w; x++) {
+            const col = sp.grid[y][x];
+            if (col) {
+              edCtx.fillStyle = col;
+              edCtx.fillRect(ox + x * cell, oy + y * cell, cell, cell);
+            } else {
+              edCtx.fillStyle = state.dark ? "#222222" : "#dddddd";
+              edCtx.fillRect(ox + x * cell + Math.floor(cell / 2), oy + y * cell + Math.floor(cell / 2), 1, 1);
+            }
+          }
+        }
+        return;
+      }
+
+      // 3D Solid-Voxel Painter Projection
+      const voxels = [];
+      const cosY = Math.cos(state.studioRotY), sinY = Math.sin(state.studioRotY);
+      const cosX = Math.cos(state.studioRotX), sinX = Math.sin(state.studioRotX);
+      const halfW = sp.w * 0.5, halfH = sp.h * 0.5;
+      const scale = Math.min(10, Math.floor(210 / Math.max(sp.w, sp.h)));
+
+      for (let y = 0; y < sp.h; y++) {
+        for (let x = 0; x < sp.w; x++) {
+          const col = sp.grid[y][x];
+          if (!col) continue;
+          const vx = x - halfW, vy = y - halfH, vz = 0;
+          const rx = vx * cosY - vz * sinY;
+          const rz = vx * sinY + vz * cosY;
+          const ry = vy * cosX - rz * sinX;
+          const depth = vy * sinX + rz * cosX;
+          voxels.push({ sx: edCanvas.width * 0.5 + 12 + rx * scale, sy: edCanvas.height * 0.5 + ry * scale, depth, col });
+        }
+      }
+
+      voxels.sort((a, b) => a.depth - b.depth);
+      const s = scale;
+      const d = Math.round(s * 0.45);
+      for (const v of voxels) {
+        const x = Math.round(v.sx - s * 0.5), y = Math.round(v.sy - s * 0.5);
+        // Side extrusion (solid darker tone)
+        edCtx.fillStyle = shadeHex(v.col, 0.72);
+        edCtx.fillRect(x + d, y - d, s, s);
+        // Front solid face
+        edCtx.fillStyle = v.col;
+        edCtx.fillRect(x, y, s, s);
+      }
+    }
+
+    let edDrag = null;
+    edCanvas.addEventListener("pointerdown", (e) => {
+      const sp = spriteGrids[state.studioSpriteKey];
+      if (!sp) return;
+      ensureAudio();
+      const r = edCanvas.getBoundingClientRect();
+      const px = (e.clientX - r.left) * (edCanvas.width / r.width);
+      const py = (e.clientY - r.top) * (edCanvas.height / r.height);
+
+      if (state.studioMode === "2d") {
+        const cell = Math.floor(Math.min(240 / sp.w, 290 / sp.h));
+        const ox = Math.round((edCanvas.width - sp.w * cell) * 0.5) + 12;
+        const oy = Math.round((edCanvas.height - sp.h * cell) * 0.5);
+        const gx = Math.floor((px - ox) / cell);
+        const gy = Math.floor((py - oy) / cell);
+        if (gx >= 0 && gx < sp.w && gy >= 0 && gy < sp.h) {
+          sp.grid[gy][gx] = (sp.grid[gy][gx] === state.studioColor) ? null : state.studioColor;
+          bakeSolidSprite(sp);
+          playTick("detent");
+          renderSpriteEditor();
+        }
+      } else {
+        edDrag = { lastX: px, lastY: py };
+      }
+    });
+
+    edCanvas.addEventListener("pointermove", (e) => {
+      if (!edDrag || state.studioMode !== "3d") return;
+      const r = edCanvas.getBoundingClientRect();
+      const px = (e.clientX - r.left) * (edCanvas.width / r.width);
+      const py = (e.clientY - r.top) * (edCanvas.height / r.height);
+      state.studioRotY += (px - edDrag.lastX) * 0.015;
+      state.studioRotX = Math.max(-0.9, Math.min(0.9, state.studioRotX + (py - edDrag.lastY) * 0.012));
+      edDrag.lastX = px;
+      edDrag.lastY = py;
+      renderSpriteEditor();
+    });
+
+    window.addEventListener("pointerup", () => { edDrag = null; });
+
+    /* ========================================================================
+       17. MASTER ANIMATION LOOP & BOOTSTRAP
+       ======================================================================== */
+    let lastRigTs = 0;
+    const rosRunnerCtx = document.getElementById("ros-runner").getContext("2d");
+    const rosSquatchCtx = document.getElementById("ros-squatch").getContext("2d");
+    const rosOrvCtx = document.getElementById("ros-orv").getContext("2d");
+
+    function loop(ts) {
+      const t = ts / 1000;
+
+      // Inertial Time Wheel Spin & Magnetic Apex Snap
+      if (!state.drag || state.drag.type !== "wheel") {
+        if (Math.abs(state.wheelVel) > 0.001) {
+          state.wheelAngle += state.wheelVel;
+          state.wheelVel *= 0.90;
+          checkWheelDetent();
+          renderSVG();
+        } else if (Math.abs(state.wheelAngle) > 0.001 || !state.isLocked) {
+          state.wheelAngle *= 0.78;
+          if (Math.abs(state.wheelAngle) <= 0.004) {
+            state.wheelAngle = 0;
+            if (!state.isLocked) {
+              state.isLocked = true;
+              playTick("lock");
+              onSceneLocked();
+            }
+          }
+          renderSVG();
+        }
+      }
+
+      drawGeoCanvas();
+
+      // 12fps Solid-Block Sprite Rigs
+      if (t - lastRigTs >= 1 / 12) {
+        lastRigTs = t;
+        driveRig(spriteGrids.runner, 1 / 12, state.mouseLean);
+        paintSolidRig(runnerCtx, spriteGrids.runner, 3);
+
+        if (stOverlay.classList.contains("open") && !state.studioSpriteKey) {
+          driveRig(spriteGrids.squatch, 1 / 12, 0);
+          driveRig(spriteGrids.orv, 1 / 12, 0);
+          paintSolidRig(rosRunnerCtx, spriteGrids.runner, 4);
+          paintSolidRig(rosSquatchCtx, spriteGrids.squatch, 4);
+          paintSolidRig(rosOrvCtx, spriteGrids.orv, 4);
+        }
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    window.onload = () => {
+      loadState();
+      renderAllIcons();
+      initPaletteRail();
+      loadWorld("starwars");
+      requestAnimationFrame(loop);
+    };
+  })();
+  </script>
+</body>
+</html>
